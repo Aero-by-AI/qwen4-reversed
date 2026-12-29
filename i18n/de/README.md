@@ -4,7 +4,7 @@
 
 # Qwen4 Reversed
 
-**Ich habe Qwen4-35B-A3B geöffnet, vom ersten Token bis zum letzten Logit.** Jeder Tensor hat eine bekannte Aufgabe, jede Operation ist aufgeschrieben, und die nachgebaute Mathematik liefert dieselben Bits wie eine Engine, die das Modell bereits ausgeführt hat.
+**Ich habe Qwen4-35B-A3B geöffnet, vom ersten Token bis zum letzten Logit.** Jeder Tensor hat eine bekannte rechnerische Rolle, die Gleichungen des Forward Pass sind aufgeschrieben, und auf den verglichenen Token liefert die nachgebaute Mathematik dieselben Bits wie eine Engine, die das Modell bereits ausgeführt hat.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | **11,593** | interne Module katalogisiert |
 | **63,326,236** | berechnete Werte verglichen, **0 abweichend** |
 
-**[Qwen4 Explosionsansicht](https://aero-by-ai.github.io/qwen4-reversed/i18n/de/)**: Explosionsansicht von Qwen4-35B-A3B: der Turm aus 40 Layern, ein zerlegter Layer, die Karte jedes Moduls mit Gleichungen und Tensoren, die Zahlen pro Layer und 223 gemessene Fakten.
+**[Qwen4 Explosionsansicht](https://aero-by-ai.github.io/qwen4-reversed/i18n/de/)**: Explosionsansicht von Qwen4-35B-A3B: der Turm aus 40 Layern, ein zerlegter Layer, die Karte jedes Moduls mit Gleichungen und Tensoren, die Zahlen pro Layer und 223 Befunde: gemessen, validiert, gescheitert und noch offen.
 
 ## Was ich gefunden habe und wie ich es geprüft habe
 
@@ -44,7 +44,7 @@ Von 160 Heads tragen 16 die meisten alten Fakten eines Gesprächs.
 ### 6. Der kleinstmögliche Stoß ändert 1 Vorhersage von 6
 Verschiebt man das letzte Bit der Werte in Layer 0, ändern sich 16% der Next-Token-Vorhersagen.
 
-**Prüfung:** Ich habe den Stoß in zehn Tiefen wiederholt. Der Effekt schrumpft Layer für Layer und erreicht am Ende null. Bei eingefrorener Wahl der Experts sinkt er etwa um den Faktor 14: Das Expert-Routing ist es, was ihn verstärkt.
+**Prüfung:** Ich habe den Stoß in zehn Tiefen wiederholt (1,019 Token; die letzten zwei auf 418). Der Effekt schrumpft Layer für Layer und erreicht am Ende null. Bei eingefrorener Wahl der Experts sinkt er etwa um den Faktor 14: Das Expert-Routing ist es, was ihn verstärkt.
 
 ### 7. Ziffern haben ihren eigenen Platz im Modell
 Jede Ziffer von 1 bis 9 hat eine eigene Dimension im Ausgabevokabular. Dieselbe reagiert auf `6`, `６` und `六百` (sechshundert).
@@ -64,7 +64,7 @@ Jede Ziffer von 1 bis 9 hat eine eigene Dimension im Ausgabevokabular. Dieselbe 
 - Die 85.5% sind gemessen, während das Modell den korrekten Text liest. Beim freien Schreiben erreichten diese 16 Heads allein 15 von 36; alle Heads zusammen erreichten 36 von 36.
 - All das gilt für die `Q8_0`-GGUF-Datei.
 
-**Noch offen:** wofür jeder der 4 Streams da ist, warum `ple_key` so kritisch ist, und der vollständige Weg eines Fakts von der Frage zur Antwort. Die Berechnung ist gelöst. Die Bedeutung jedes Teils ist es nicht, weder bei diesem noch bei irgendeinem anderen großen Modell.
+**Noch offen:** wofür jeder der 4 Streams da ist, warum `ple_key` so kritisch ist, und der vollständige Weg eines Fakts von der Frage zur Antwort. Die Berechnung ist nachgebaut und auf den oben aufgeführten Pfaden geprüft. Die Bedeutung jedes Teils ist es nicht, weder bei diesem noch bei irgendeinem anderen großen Modell.
 
 ## Was drin ist
 

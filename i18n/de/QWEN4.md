@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - Median der Half-life der 960 Heads: 20.8 Token aus den Gewichten und 11.4 bis 12.3 auf Text.
 - Retention im Median-Head nach 20 Token: 21% bis 24%.
-- Anteil des Readouts, der von 20 oder mehr Token zurück stammt: 14% bis 18%, gegenüber 47% bis 55% in der Sparse Attention.
+- Anteil des Readouts, der von 20 oder mehr Token zurück stammt: 14% bis 18%, gegenüber 47% bis 55% in der Sparse Attention, auf drei Texten mit bis zu 99 Token. Auf dem Text mit 211 Token aus den Tabellen: 18% und 64%.
 - 25 Heads haben ein statisches λ unter 0.01. Bei 24 davon behält der Value-Head, der dasselbe QK teilt, mehr als 97% pro Token. Das Nullsetzen dieser Paare hat die Vorhersage nicht verschlechtert.
 - Kernel-Energie der conv1d: q konzentriert 90% auf Lag 0. k und v haben 58% und 60% auf Lag 1.
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 10,142 der 10,240 Experts wurden über 10,500 Token aus 37 Texten aktiviert.
 - Top-8-Überlappung zwischen aufeinanderfolgenden Token: 43.4% (29% bis 52% je nach Layer).
-- Zwischen benachbarten Layern haben 36% der Experts (Median) einen passenden Router-Key, an einem anderen Index. Das nimmt mit dem Abstand ab: Median null ab 24 Layern Abstand, mit 258 isolierten Paaren.
+- Zwischen benachbarten Layern haben 36% der Experts (Median) einen passenden Router-Key, fast immer an einem anderen Index (9 der 3,199 gematchten Paare haben denselben Index). Das nimmt mit dem Abstand ab: Median null ab 24 Layern Abstand, mit 258 isolierten Paaren.
 
 **Hyper-Connections**
-- Stream 3 erhält zwischen den Layern 19 und 36 fast keine Schreibzugriffe vom MoE (mittleres Gate 0.04, maximal möglich 2) und erhält sie in 37 bis 39 wieder (1.26).
+- Stream 3 erhält zwischen den Layern 19 und 36 fast keine Schreibzugriffe vom MoE (mittleres Gate 0.06, maximal möglich 2) und erhält sie in 37 bis 39 wieder (1.20).
 
 **PLE**
 - Der Value-Vektor ist über das Unembedding nicht lesbar: 775 Positionen, genauso wie bei der Zufallskontrolle.
 - Setzt man `ple_key` oder `ple_value` auf null, kollabiert das Modell.
 
 **Lens und Attribution**
-- Tuned lens: top-1 übertrifft den von Layer 0 ab Layer 21, mit deutlichem Abstand ab Layer 26. Die Hälfte des Zugewinns ist bei Layer 33 erreicht.
+- Tuned lens: top-1 liegt ab Layer 21 mit 95% Konfidenz über dem von Layer 0, mit deutlichem Abstand ab Layer 26. Die Hälfte des finalen top-1 ist bei Layer 33 erreicht, die Hälfte des Zugewinns gegenüber Layer 0 bei Layer 34.
 - Direct Logit Attribution: 82% des absoluten direkten Effekts stammen aus den Layern 31 bis 39.
 - Die Ablation der 8 Module mit der höchsten Path Attribution ändert den argmax in 11 von 24 Prompts. Zufällige Module: 2 in 120 Ziehungen.
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - Die Perkolationsschwelle einer semantischen Kategorie liegt nahe beim mittleren Kosinus innerhalb der Kategorie + 0.025.
 
 **Numerische Stabilität**
-- Eine Störung um 1 LSB in einem Layer ergibt eine KL von 0.26 bei Layer 0, 0.020 bei Layer 21 und 0 nach Layer 39.
+- Eine Störung um 1 LSB in einem Layer ergibt eine KL von 0.26 bei Layer 0, 0.020 bei Layer 21 und 0 nach Layer 39. Die Layer 0 bis 29 wurden auf 1,019 Token gemessen, die Layer 34 und 39 auf 418.
 - Das Routing verstärkt sie: Bei festgehaltenen Experts sinkt die KL von 0.32 auf 0.023.
 
 ## Dateien
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | Steuer-Token und Chat-Template |
 | `weights/moe_router_keys/` | die 40 originalen `ffn_gate_inp`-Tensoren |
 | `weights/ssm_decay_params.gguf` | `ssm_a`, `ssm_dt` und `ssm_beta_alpha` der 30 Layer |
-| `modules/modules.jsonl` | 11,593 Module mit ihren Tensoren und Gewichtsstatistiken |
+| `modules/modules.jsonl` | 11,593 Module mit ihren Tensoren; Gewichtsstatistiken für 11,310 davon |
 | `tensor_roles.tsv` | Rolle jedes Tensortyps |
 | `ssm/head_half_life.tsv` | statischer Zerfall der 960 Heads |
 | `ssm/head_dynamics.tsv` | Zerfall, β, Retention und Readout-Alter auf einem Text mit 211 Token |
