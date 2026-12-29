@@ -16,55 +16,56 @@
 
 ## What I found, and how I checked it
 
-### 1. The whole computation is rebuilt, bit for bit
-The equations in [QWEN4.md](QWEN4.md) cover every step, from embedding to logits.
+### 1. The forward pass is rebuilt, bit for bit where compared
+The equations in [QWEN4.md](QWEN4.md) cover the forward pass, from embedding to logits.
 
 **Check:** I wrote an engine from zero, [Demiurge](https://github.com/Aero-by-AI/demiurge), and compared it with the CPU reference code of gufo 0.42 on the same file. 24 real tokens, 63,326,236 values, not one different bit.
 
-### 2. Remove 8 parts out of thousands and the answer changes
-I can point to the modules that push the model toward a word.
+### 2. Remove 8 chosen parts out of thousands and the answer changes in 11 of 24 prompts
+The method points to modules that weigh on the final word more than random ones do.
 
 **Check:** I removed the 8 modules I had pointed to, in 24 prompts kept aside for the test. The answer changed in 11. Removing 8 random modules changed it in 2 of 120 tries.
 
-### 3. 16 attention heads do most of the remembering
-Out of 160 heads, 16 carry most of the old facts of a conversation.
+### 3. 16 attention heads recover most of the old facts while the model reads
+Out of 160 heads, giving the old context back to 16 of them recovers most of the old facts of a conversation, while the model reads a given text.
 
-**Check:** I hid the old context from every head, then gave it back to those 16 only. Correct fact tokens went from 42.1% to 85.5%. The best random group of 16 reached 66.9%.
+**Check:** I hid the old context from every head, then gave it back to those 16 only. Correct fact tokens went from 42.1% to 85.5%. The best of 3 random groups of 16, drawn in the same layers, reached 66.9%.
 
-### 4. Its running memory fades by half in about 12 tokens
-30 of the 40 layers keep a memory that decays. The old facts survive through the other 10.
+### 4. In the median head, the running memory fades by half in about 12 tokens
+30 of the 40 layers keep a memory that decays. In the readout measured, older tokens come mostly through the attention of the other 10.
 
-**Check:** I read the decay of all 960 memory heads from the weights (median 20.8 tokens), then measured it on real text (11.4 to 12.3). The text speeds up the forgetting.
+**Check:** I read the decay of all 960 memory heads from the weights (median 20.8 tokens), then measured it on four real texts of 77 to 211 tokens (10.8 to 12.3). On text, the forgetting is faster than the weights alone say.
 
-### 5. One matrix can shut the whole model down
-`ple_key` belongs to a lookup table that is used in a single layer.
+### 5. Zeroing one matrix takes every right answer away
+`ple_key` is the key projection of the PLE, a lookup table that is used in a single layer.
 
-**Check:** I set it to zero. Correct answers went from 96 of 176 to 0 of 176.
+**Check:** I set it to zero. Correct answers went from 96 of 176 to 0 of 176. Zeroing `ple_value`, the projection next to it, left 16.
 
-### 6. The smallest possible nudge changes 1 prediction in 6
-Move the last bit of the values in layer 0 and 16% of the next-token predictions change.
+### 6. A last-bit nudge in layer 0 changes 1 prediction in 6
+Move the last bit of the values in layer 0 and 16% of the next-token predictions change, on a sequence of 1,019 tokens.
 
-**Check:** I repeated the nudge at ten depths (1,019 tokens; the last two on 418). The effect shrinks layer by layer and reaches zero at the end. With the choice of experts frozen, it drops about 14 times: the expert routing is what amplifies it.
+**Check:** I repeated the nudge at ten depths (1,019 tokens; the last two on 418). The effect shrinks with depth and is recorded as zero at the last layer. With the choice of experts frozen, it drops about 14 times in that run: most of the amplification comes from the expert routing.
 
-### 7. Digits have their own place in the model
-Each digit from 1 to 9 has a dimension of its own in the output vocabulary. The same one answers to `6`, `６` and `六百` (six hundred).
+### 7. Digits line up with their own dimensions in the output table
+In the weights of the output vocabulary, each digit from 1 to 9 lines up with a dimension of its own. The same one answers to `6`, `６` and `六百` (six hundred).
 
-**Check:** I compared all 2,048 dimensions with a random control. 774 stand out for specific tokens.
+**Check:** I compared all 2,048 dimensions with a random control. 774 stand out for specific tokens. This is read from the weights; whether the model uses those dimensions to write digits was not tested.
 
-## The rules behind every number
+## The rules behind the causal claims
 
 1. **Compare with chance.** Parts I chose have to beat parts picked at random.
-2. **Remove it and look.** A part only counts as a cause if taking it out changes the answer.
+2. **Remove it and look.** A part only counts as a cause if taking it out changes the answer or its margin.
 3. **Test on something new.** The 24 prompts that judged the 8 modules were not used to build the method.
-4. **Publish it.** The result tables are here, and the engine that did the comparison is public.
+4. **Publish it.** The result tables are here (aggregated; not every per-prompt result is published), and the engine that did the comparison is public.
 
 ## The fine print
 
 - "Same bits" was checked on 24 tokens. The attention indexer only starts at 2,052, so that piece was compared on small test models.
-- The 85.5% is measured while the model reads the correct text. Writing freely, those 16 heads alone got 15 of 36; all heads together got 36 of 36.
-- All of this is for the `Q8_0` GGUF file.
+- The 85.5% is measured while the model reads the correct text. Writing freely, those 16 heads alone got 15 of 36; all heads except those 16 got 34 of 36; all heads together got 36 of 36.
+- The 8-module test covers modules that act on the last token. Removing 8 modules that act on earlier tokens did not beat the random draws.
+- All of this is for the `Q8_0` GGUF file. `Q8_0` names the variant: of its 882 tensors, 424 are Q8_0, 324 F32, 133 BF16 and 1 IQ4_NL.
 
-**Still open:** what each of the 4 streams is for, why `ple_key` is so critical, and the full path of a fact from the question to the answer. The computation is rebuilt and checked on the paths listed above. The meaning of every part is not, for this or any other large model.
+**Still open:** what each of the 4 streams is for, why `ple_key` is so critical, and the full path of a fact from the question to the answer. The computation is rebuilt and checked on the paths listed above. The meaning of every part is not.
 
 ## What is inside
 

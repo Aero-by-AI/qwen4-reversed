@@ -12,13 +12,13 @@
 | Residual | hyper-connections: 4 streams × d_model 2048 |
 | HC mixer | low-rank 256, two per block and one before the lm_head |
 | Sparse attention | GQA: 16 query heads, 2 KV heads, d_head 256, output gating, QK-norm |
-| Block indexer | 4 heads × 128, blocks of 4 tokens, top-512 blocks (2048 tokens). Active from 2,052 tokens |
+| Block indexer | 4 heads × 128, blocks of 4 tokens, top-512 blocks (2048 tokens). Active from 2,052 tokens by the rule in the code; not measured in that regime |
 | Gated DeltaNet | 32 value heads, 16 QK heads, 128 × 128 state per value head, causal conv1d with kernel 4 |
 | MoE | 256 experts per block, top-8, plus 1 shared expert. SwiGLU, d_ff 512 |
 | PLE | hashed bigram and trigram embedding, injected only in block 1. 16 hash heads × 128 |
 | RoPE | 64 dimensions per head, θ = 10⁷ |
 | Vocabulary | 248,320, byte-level BPE |
-| Context | 1,048,576 tokens |
+| Context limit (configured) | 1,048,576 tokens |
 
 ## Forward pass
 
@@ -39,7 +39,7 @@ r_s += y · 2σ( (W_inject · concat(n))_s / 4 )   one scalar per stream
 
 Fused tensors: `hc_*_down_inject` = 256 rows of `W_down` + 4 of `W_inject`.
 
-**PLE** (block 1, before the HC mixer). `c₀` = current token, `c₁`, `c₂` = previous ones. A missing token or a previous EOS (248044) becomes EOS, along with everything older. An EOS at the current token does not cut the history.
+**PLE** (block 1, before the HC mixer). `c₀` = current token, `c₁`, `c₂` = previous ones. A missing token or a previous EOS (248044) becomes EOS, along with everything older. An EOS at the current token does not cut the history. Here EOS is the PLE's own boundary id, 248044 (`<|endoftext|>`, `qwen4exp.ple.eos_token_id`, also the tokenizer's padding id). The tokenizer's EOS is another one: 248046 (`<|im_end|>`).
 
 ```
 B = (c₀·m₀) xor (c₁·m₁)        T = B xor (c₂·m₂)          uint64 with overflow
@@ -53,7 +53,7 @@ Z   = RMS(U; γ_C)
 r  += U + SiLU( Σ_k w[k] ⊙ Z[t − 3(3−k)] )               k = 0..3, depthwise, dilation 3, initial history 0
 ```
 
-`m = (23703573157769, 20109073645365, 8052911324071)`. `offset` and `size` are in `config/gguf_metadata.json` (`qwen4exp.ple.head_offsets`, `head_vocab_sizes`). The table has 160,003,584 rows, of which 160,003,086 are addressable. The last 498 are padding.
+`m = (23703573157769, 20109073645365, 8052911324071)`. `offset` and `size` are in `config/gguf_metadata.json` (`qwen4exp.ple.head_offsets`, `head_vocab_sizes`). The table has 160,003,584 rows, of which 160,003,086 fall inside the hash ranges. The last 498 are padding.
 
 **Gated DeltaNet.** Value head `h` uses QK head `h mod 16`. Initial state `S_h` is 0.
 
@@ -103,9 +103,9 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 
 **Output.** Final HC mixer without inject, `logits = W_lm_head · x`, with `W_lm_head` separate from the embedding.
 
-**Inference arithmetic in Q8_0.** Before each product with a Q8_0 matrix, the activation is quantized in blocks of 32: `d = max|x|/127`, `x̂ = fp16(d) · round(x/d)`. KV, indexer block keys, `W_router` and `w_shared` are in FP16. The PLE table is in IQ4_NL.
+**Inference arithmetic in Q8_0 (summary).** Before each product with a Q8_0 matrix, the activation is quantized in blocks of 32: `d = max|x|/127`, `x̂ = fp16(d) · round(x/d)`. KV, indexer block keys, `W_router` and `w_shared` are in FP16 at run time (the last two are stored as F32). The PLE table is in IQ4_NL.
 
-**Tokenizer.** NFC, regex pre-tokenization, the GPT-2 byte→Unicode map and BPE by merge rank. Each digit is a separate token:
+**Tokenizer.** NFC, regex pre-tokenization, the GPT-2 byte→Unicode map and BPE by merge rank. The regex splits each digit into a piece of its own:
 
 ```
 '(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+
@@ -114,40 +114,40 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 ## Measurements
 
 **Gated DeltaNet**
-- Median half-life of the 960 heads: 20.8 tokens from the weights and 11.4 to 12.3 on text.
-- Retention in the median head after 20 tokens: 21% to 24%.
+- Median half-life of the 960 heads: 20.8 tokens from the weights and 10.8 to 12.3 on four texts of 77 to 211 tokens.
+- Retention in the median head after 20 tokens: 21% to 24% on those texts (the weights alone give 51%).
 - Share of the readout coming from 20 or more tokens back: 14% to 18%, against 47% to 55% in the sparse attention, on three texts of up to 99 tokens. On the 211-token text of the tables: 18% and 64%.
-- 25 heads have a static λ below 0.01. In 24 of them, the value head sharing the same QK retains more than 97% per token. Zeroing these pairs did not degrade prediction.
-- Conv1d kernel energy: q concentrates 90% at lag 0. k and v have 58% and 60% at lag 1.
+- 25 heads have a static λ below 0.01. In 24 of them, the value head sharing the same QK retains more than 97% per token. Zeroing these pairs did not degrade prediction beyond the random control (the answer changed in 3 of 24 cases, the same as random).
+- Conv1d kernel energy, averaged over the weights: q concentrates 90% at lag 0. k and v have 58% and 60% at lag 1.
 
 **Sparse attention**
-- Retrieval heads: giving the old context back to 16 of the 160 heads, all from layer 19 onwards, raises accuracy on factual tokens from 42.1% to 85.5% with teacher forcing (best random control: 66.9%). In free generation, 15 of 36, against 36 of 36 with all heads.
-- Block indexer: 1/8 of the blocks captures 58.3% of the attention mass (oracle 68.2%, recency 30.8%, random 11.0%). The same ranking captures 50.6% four layers ahead.
+- Retrieval heads: giving the old context back to 16 of the 160 heads, all from layer 19 onwards, raises accuracy on factual tokens from 42.1% to 85.5% with teacher forcing (best of 3 random groups in the same layers: 66.9%). In free generation, 15 of 36 with those 16 alone, 34 of 36 with all heads except those 16, and 36 of 36 with all heads.
+- Block indexer, scored on texts below 2,048 positions, where it does not discard anything yet: 1/8 of the blocks captures 58.3% of the attention mass (oracle 68.2%, recency 30.8%, random 11.0%). The same ranking captures 50.6% four layers ahead.
 
 **MoE**
 - 10,142 of the 10,240 experts activated over 10,500 tokens from 37 texts.
-- Top-8 overlap between consecutive tokens: 43.4% (29% to 52% by layer).
+- Top-8 overlap between consecutive tokens: 43.4%, mean of the 40 layers (29% to 52% by layer).
 - Between adjacent layers, 36% of the experts (median) have a matching router key, almost always at a different index (9 of the 3,199 matched pairs share the index). This falls with distance: median zero at 24 layers or more, with 258 isolated pairs.
 
 **Hyper-connections**
-- Stream 3 receives almost no writes from the MoE between layers 19 and 36 (mean gate 0.06, maximum possible 2) and receives them again in 37 to 39 (1.20).
+- The MoE write gate into stream 3 is close to zero between layers 19 and 36 (mean 0.06, maximum possible 2) and opens again in 37 to 39 (1.20). The gate is read from the weights; what is actually written also depends on the vector it multiplies.
 
 **PLE**
-- The value vector is not readable through the unembedding: 775 positions, same as the random control.
-- Zeroing `ple_key` or `ple_value` collapses the model.
+- The direct projection of the value vector through the unembedding is not readable: 775 positions, same as the random control.
+- Zeroing `ple_key` takes the right answers from 96 to 0 of 176. Zeroing `ple_value`, from 96 to 16.
 
 **Lens and attribution**
 - Tuned lens: top-1 is above that of layer 0 with 95% confidence from layer 21 on, with a clear margin from layer 26. Half of the final top-1 is reached at layer 33, and half of the gain over layer 0 at layer 34.
-- Direct logit attribution: 82% of the absolute direct effect comes from layers 31 to 39.
-- Ablating the 8 modules with the highest path attribution changes the argmax in 11 of 24 prompts. Random modules: 2 in 120 draws.
+- Direct logit attribution: 82% of the absolute direct effect comes from layers 31 to 39. This is attribution summed over 48 prompts, not the causal share of the decisions.
+- Ablating the 8 modules with the highest path attribution changes the argmax in 11 of 24 prompts. Random modules: 2 in 120 draws. Only modules acting at the last position were tested; 8 modules from earlier positions did not beat the draws.
 
 **Embeddings**
-- 774 of the 2,048 unembedding dimensions have a token peak above the random control (218 in the embedding). Each digit from 1 to 9 has a dimension of its own.
-- The percolation threshold of a semantic category sits close to the mean intra-category cosine + 0.025.
+- 774 of the 2,048 unembedding dimensions have a token peak above the random control (218 in the embedding). Each digit from 1 to 9 lines up with a dimension of its own. This is alignment in the weights, not a causal test.
+- The percolation threshold of a semantic category sits close to the mean intra-category cosine + 0.025. It is an empirical fit on 32 categories; it does not detect a mix of two themes.
 
 **Numerical stability**
 - Perturbing 1 LSB in one layer gives a KL of 0.26 at layer 0, 0.020 at layer 21 and 0 after layer 39. Layers 0 to 29 were measured on 1,019 tokens, layers 34 and 39 on 418.
-- Routing amplifies it: with the experts held fixed, the KL drops from 0.32 to 0.023.
+- In that run, routing amplifies it: with the experts held fixed, the KL drops from 0.32 to 0.023.
 
 ## Files
 
@@ -180,6 +180,6 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `lens/tuned_lens_by_layer.tsv` | tuned lens and logit lens per layer |
 | `embeddings/basis_token_alignment.tsv` | tokens aligned with each embedding and unembedding dimension |
 | `embeddings/semantic_cluster_percolation.tsv` | percolation threshold of 32 categories |
-| `attribution/direct_logit_attribution.tsv` | direct and path effect of each module on the logit margin, 48 prompts |
+| `attribution/direct_logit_attribution.tsv` | direct and path effect on the logit margin of the 3,457 modules that appear in the 48 prompts |
 | `attribution/zero_ablation.tsv` | correct answers before and after zeroing each tensor type |
 | `numerics/lsb_perturbation_kl.tsv` | KL per layer perturbed by 1 LSB |
