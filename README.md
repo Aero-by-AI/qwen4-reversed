@@ -4,7 +4,7 @@
 
 # Qwen4 Reversed
 
-**I opened Qwen4-35B-A3B from the first token to the last logit.** Every tensor has a known job, every operation is written down, and the rebuilt math gives the same bits as an engine that already ran the model.
+**I opened Qwen4-35B-A3B from the first token to the last logit.** Every tensor has a known computational role, the equations of the forward pass are written down, and on the tokens compared the rebuilt math gives the same bits as an engine that already ran the model.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | **11,593** | internal modules catalogued |
 | **63,326,236** | computed values compared, **0 different** |
 
-**[Qwen4 exploded view](https://aero-by-ai.github.io/qwen4-reversed/)**: Exploded view of Qwen4-35B-A3B: the tower of 40 layers, one layer taken apart, the card of each module with its equations and tensors, the numbers per layer and 223 measured facts.
+**[Qwen4 exploded view](https://aero-by-ai.github.io/qwen4-reversed/)**: Exploded view of Qwen4-35B-A3B: the tower of 40 layers, one layer taken apart, the card of each module with its equations and tensors, the numbers per layer and 223 findings: measured, validated, failed and still open.
 
 ## What I found, and how I checked it
 
@@ -44,7 +44,7 @@ Out of 160 heads, 16 carry most of the old facts of a conversation.
 ### 6. The smallest possible nudge changes 1 prediction in 6
 Move the last bit of the values in layer 0 and 16% of the next-token predictions change.
 
-**Check:** I repeated the nudge at ten depths. The effect shrinks layer by layer and reaches zero at the end. With the choice of experts frozen, it drops about 14 times: the expert routing is what amplifies it.
+**Check:** I repeated the nudge at ten depths (1,019 tokens; the last two on 418). The effect shrinks layer by layer and reaches zero at the end. With the choice of experts frozen, it drops about 14 times: the expert routing is what amplifies it.
 
 ### 7. Digits have their own place in the model
 Each digit from 1 to 9 has a dimension of its own in the output vocabulary. The same one answers to `6`, `６` and `六百` (six hundred).
@@ -64,7 +64,7 @@ Each digit from 1 to 9 has a dimension of its own in the output vocabulary. The 
 - The 85.5% is measured while the model reads the correct text. Writing freely, those 16 heads alone got 15 of 36; all heads together got 36 of 36.
 - All of this is for the `Q8_0` GGUF file.
 
-**Still open:** what each of the 4 streams is for, why `ple_key` is so critical, and the full path of a fact from the question to the answer. The computation is solved. The meaning of every part is not, for this or any other large model.
+**Still open:** what each of the 4 streams is for, why `ple_key` is so critical, and the full path of a fact from the question to the answer. The computation is rebuilt and checked on the paths listed above. The meaning of every part is not, for this or any other large model.
 
 ## What is inside
 

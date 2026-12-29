@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - Median half-life of the 960 heads: 20.8 tokens from the weights and 11.4 to 12.3 on text.
 - Retention in the median head after 20 tokens: 21% to 24%.
-- Share of the readout coming from 20 or more tokens back: 14% to 18%, against 47% to 55% in the sparse attention.
+- Share of the readout coming from 20 or more tokens back: 14% to 18%, against 47% to 55% in the sparse attention, on three texts of up to 99 tokens. On the 211-token text of the tables: 18% and 64%.
 - 25 heads have a static λ below 0.01. In 24 of them, the value head sharing the same QK retains more than 97% per token. Zeroing these pairs did not degrade prediction.
 - Conv1d kernel energy: q concentrates 90% at lag 0. k and v have 58% and 60% at lag 1.
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 10,142 of the 10,240 experts activated over 10,500 tokens from 37 texts.
 - Top-8 overlap between consecutive tokens: 43.4% (29% to 52% by layer).
-- Between adjacent layers, 36% of the experts (median) have a matching router key, at a different index. This falls with distance: median zero at 24 layers or more, with 258 isolated pairs.
+- Between adjacent layers, 36% of the experts (median) have a matching router key, almost always at a different index (9 of the 3,199 matched pairs share the index). This falls with distance: median zero at 24 layers or more, with 258 isolated pairs.
 
 **Hyper-connections**
-- Stream 3 receives almost no writes from the MoE between layers 19 and 36 (mean gate 0.04, maximum possible 2) and receives them again in 37 to 39 (1.26).
+- Stream 3 receives almost no writes from the MoE between layers 19 and 36 (mean gate 0.06, maximum possible 2) and receives them again in 37 to 39 (1.20).
 
 **PLE**
 - The value vector is not readable through the unembedding: 775 positions, same as the random control.
 - Zeroing `ple_key` or `ple_value` collapses the model.
 
 **Lens and attribution**
-- Tuned lens: top-1 exceeds that of layer 0 from layer 21, with a clear margin from layer 26. Half of the gain is reached at layer 33.
+- Tuned lens: top-1 is above that of layer 0 with 95% confidence from layer 21 on, with a clear margin from layer 26. Half of the final top-1 is reached at layer 33, and half of the gain over layer 0 at layer 34.
 - Direct logit attribution: 82% of the absolute direct effect comes from layers 31 to 39.
 - Ablating the 8 modules with the highest path attribution changes the argmax in 11 of 24 prompts. Random modules: 2 in 120 draws.
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - The percolation threshold of a semantic category sits close to the mean intra-category cosine + 0.025.
 
 **Numerical stability**
-- Perturbing 1 LSB in one layer gives a KL of 0.26 at layer 0, 0.020 at layer 21 and 0 after layer 39.
+- Perturbing 1 LSB in one layer gives a KL of 0.26 at layer 0, 0.020 at layer 21 and 0 after layer 39. Layers 0 to 29 were measured on 1,019 tokens, layers 34 and 39 on 418.
 - Routing amplifies it: with the experts held fixed, the KL drops from 0.32 to 0.023.
 
 ## Files
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | control tokens and chat template |
 | `weights/moe_router_keys/` | the 40 original `ffn_gate_inp` tensors |
 | `weights/ssm_decay_params.gguf` | `ssm_a`, `ssm_dt` and `ssm_beta_alpha` of the 30 layers |
-| `modules/modules.jsonl` | 11,593 modules with their tensors and weight statistics |
+| `modules/modules.jsonl` | 11,593 modules with their tensors; weight statistics for 11,310 of them |
 | `modules/tensor_roles.tsv` | role of each tensor type |
 | `ssm/head_half_life.tsv` | static decay of the 960 heads |
 | `ssm/head_dynamics.tsv` | decay, β, retention and readout age on a 211-token text |
