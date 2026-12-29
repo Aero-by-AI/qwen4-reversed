@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - 960 heads की median half-life: weights से 20.8 tokens और text पर 11.4 से 12.3।
 - median head में 20 tokens के बाद retention: 21% से 24%।
-- readout का 20 या उससे ज़्यादा tokens पीछे से आने वाला हिस्सा: 14% से 18%, जबकि sparse attention में 47% से 55%।
+- readout का 20 या उससे ज़्यादा tokens पीछे से आने वाला हिस्सा: 14% से 18%, जबकि sparse attention में 47% से 55%, 99 tokens तक के तीन texts पर। tables वाले 211-token के text पर: 18% और 64%।
 - 25 heads का static λ 0.01 से कम है। उनमें से 24 में, वही QK साझा करने वाला value head प्रति token 97% से ज़्यादा बनाए रखता है। इन जोड़ों को शून्य करने से prediction खराब नहीं हुई।
 - Conv1d kernel energy: q का 90% lag 0 पर केंद्रित है। k और v का 58% और 60% lag 1 पर है।
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 37 texts के 10,500 tokens पर 10,240 में से 10,142 experts सक्रिय हुए।
 - लगातार tokens के बीच Top-8 overlap: 43.4% (layer के हिसाब से 29% से 52%)।
-- पड़ोसी layers के बीच, 36% experts (median) की मिलती-जुलती router key होती है, किसी दूसरे index पर। यह दूरी के साथ घटता है: 24 या उससे ज़्यादा layers पर median शून्य, और 258 अलग-थलग जोड़े।
+- पड़ोसी layers के बीच, 36% experts (median) की मिलती-जुलती router key होती है, लगभग हमेशा किसी दूसरे index पर (3,199 मिलते-जुलते जोड़ों में से 9 का index एक ही है)। यह दूरी के साथ घटता है: 24 या उससे ज़्यादा layers पर median शून्य, और 258 अलग-थलग जोड़े।
 
 **Hyper-connections**
-- layers 19 से 36 के बीच stream 3 को MoE से लगभग कोई write नहीं मिलता (mean gate 0.04, अधिकतम संभव 2) और 37 से 39 में फिर मिलने लगता है (1.26)।
+- layers 19 से 36 के बीच stream 3 को MoE से लगभग कोई write नहीं मिलता (mean gate 0.06, अधिकतम संभव 2) और 37 से 39 में फिर मिलने लगता है (1.20)।
 
 **PLE**
 - value vector unembedding के ज़रिए पढ़ा नहीं जा सकता: 775 positions, random control जितना ही।
 - `ple_key` या `ple_value` को शून्य करने पर मॉडल ढह जाता है।
 
 **Lens और attribution**
-- Tuned lens: layer 21 से top-1, layer 0 वाले से आगे निकल जाता है, और layer 26 से साफ़ अंतर के साथ। आधा gain layer 33 पर हासिल होता है।
+- Tuned lens: layer 21 से आगे top-1, 95% confidence के साथ layer 0 वाले से ऊपर है, और layer 26 से साफ़ अंतर के साथ। अंतिम top-1 का आधा layer 33 पर हासिल होता है, और layer 0 के ऊपर के gain का आधा layer 34 पर।
 - Direct logit attribution: कुल absolute direct effect का 82% layers 31 से 39 से आता है।
 - सबसे ऊँचे path attribution वाले 8 modules को ablate करने पर 24 में से 11 prompts में argmax बदल जाता है। Random modules: 120 draws में 2।
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - किसी semantic category का percolation threshold उसके mean intra-category cosine + 0.025 के करीब रहता है।
 
 **Numerical stability**
-- किसी एक layer में 1 LSB का बदलाव करने पर KL layer 0 पर 0.26, layer 21 पर 0.020 और layer 39 के बाद 0 मिलता है।
+- किसी एक layer में 1 LSB का बदलाव करने पर KL layer 0 पर 0.26, layer 21 पर 0.020 और layer 39 के बाद 0 मिलता है। Layers 0 से 29 को 1,019 tokens पर मापा गया, layers 34 और 39 को 418 पर।
 - Routing इसे बढ़ाती है: experts को स्थिर रखने पर KL 0.32 से गिरकर 0.023 रह जाता है।
 
 ## Files
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | control tokens और chat template |
 | `weights/moe_router_keys/` | 40 मूल `ffn_gate_inp` tensors |
 | `weights/ssm_decay_params.gguf` | 30 layers के `ssm_a`, `ssm_dt` और `ssm_beta_alpha` |
-| `modules/modules.jsonl` | 11,593 modules, उनके tensors और weight statistics के साथ |
+| `modules/modules.jsonl` | 11,593 modules, उनके tensors के साथ; उनमें से 11,310 के weight statistics |
 | `tensor_roles.tsv` | हर प्रकार के tensor की भूमिका |
 | `ssm/head_half_life.tsv` | 960 heads का static decay |
 | `ssm/head_dynamics.tsv` | 211-token वाले text पर decay, β, retention और readout age |
