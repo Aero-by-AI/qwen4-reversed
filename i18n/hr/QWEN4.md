@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - Medijan half-lifea 960 headova: 20.8 tokena iz težina i 11.4 do 12.3 na tekstu.
 - Zadržavanje u medijalnom headu nakon 20 tokena: 21% do 24%.
-- Udio readouta koji dolazi od 20 ili više tokena unatrag: 14% do 18%, naspram 47% do 55% u sparse attentionu.
+- Udio readouta koji dolazi od 20 ili više tokena unatrag: 14% do 18%, naspram 47% do 55% u sparse attentionu, na tri teksta od najviše 99 tokena. Na tekstu od 211 tokena iz tablica: 18% i 64%.
 - 25 headova ima statički λ ispod 0.01. U njih 24 value head koji dijeli isti QK zadržava više od 97% po tokenu. Nuliranje tih parova nije pogoršalo predikciju.
 - Energija conv1d kernela: q koncentrira 90% na lagu 0. k i v imaju 58% i 60% na lagu 1.
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 10,142 od 10,240 experta aktivirala su se na 10,500 tokena iz 37 tekstova.
 - Top-8 preklapanje između uzastopnih tokena: 43.4% (29% do 52% po slojevima).
-- Između susjednih slojeva 36% experta (medijan) ima podudaran router key, na drugom indeksu. To opada s udaljenošću: medijan je nula na 24 sloja ili više, uz 258 izoliranih parova.
+- Između susjednih slojeva 36% experta (medijan) ima podudaran router key, gotovo uvijek na drugom indeksu (9 od 3,199 uparenih parova ima isti indeks). To opada s udaljenošću: medijan je nula na 24 sloja ili više, uz 258 izoliranih parova.
 
 **Hyper-connections**
-- Stream 3 gotovo ne prima upise iz MoE-a između slojeva 19 i 36 (srednji gate 0.04, najveći mogući 2), a u slojevima 37 do 39 ponovno ih prima (1.26).
+- Stream 3 gotovo ne prima upise iz MoE-a između slojeva 19 i 36 (srednji gate 0.06, najveći mogući 2), a u slojevima 37 do 39 ponovno ih prima (1.20).
 
 **PLE**
 - Value vektor nije čitljiv kroz unembedding: 775 pozicija, isto kao nasumična kontrola.
 - Nuliranje `ple_key` ili `ple_value` urušava model.
 
 **Lens i atribucija**
-- Tuned lens: top-1 od sloja 21 nadmašuje onaj iz sloja 0, s jasnom marginom od sloja 26. Polovica dobitka dosegne se na sloju 33.
+- Tuned lens: top-1 je iznad onoga iz sloja 0 s 95% pouzdanosti od sloja 21 nadalje, s jasnom marginom od sloja 26. Polovica konačnog top-1 dosegne se na sloju 33, a polovica dobitka u odnosu na sloj 0 na sloju 34.
 - Izravna logit atribucija: 82% apsolutnog izravnog učinka dolazi iz slojeva 31 do 39.
 - Ablacija 8 modula s najvišom atribucijom po putu mijenja argmax u 11 od 24 prompta. Nasumični moduli: 2 u 120 izvlačenja.
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - Prag perkolacije semantičke kategorije nalazi se blizu srednjeg kosinusa unutar kategorije + 0.025.
 
 **Numerička stabilnost**
-- Perturbacija od 1 LSB u jednom sloju daje KL od 0.26 na sloju 0, 0.020 na sloju 21 i 0 nakon sloja 39.
+- Perturbacija od 1 LSB u jednom sloju daje KL od 0.26 na sloju 0, 0.020 na sloju 21 i 0 nakon sloja 39. Slojevi 0 do 29 mjereni su na 1,019 tokena, slojevi 34 i 39 na 418.
 - Usmjeravanje je pojačava: kad su experti fiksirani, KL pada s 0.32 na 0.023.
 
 ## Datoteke
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | kontrolni tokeni i chat template |
 | `weights/moe_router_keys/` | 40 izvornih `ffn_gate_inp` tenzora |
 | `weights/ssm_decay_params.gguf` | `ssm_a`, `ssm_dt` i `ssm_beta_alpha` iz 30 slojeva |
-| `modules/modules.jsonl` | 11,593 modula s njihovim tenzorima i statistikama težina |
+| `modules/modules.jsonl` | 11,593 modula s njihovim tenzorima; statistike težina za njih 11,310 |
 | `tensor_roles.tsv` | uloga svakog tipa tenzora |
 | `ssm/head_half_life.tsv` | statičko slabljenje 960 headova |
 | `ssm/head_dynamics.tsv` | slabljenje, β, zadržavanje i starost readouta na tekstu od 211 tokena |

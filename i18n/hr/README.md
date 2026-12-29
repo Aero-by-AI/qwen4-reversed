@@ -4,7 +4,7 @@
 
 # Qwen4 Reversed
 
-**Otvorio sam Qwen4-35B-A3B od prvog tokena do zadnjeg logita.** Svaki tenzor ima poznatu ulogu, svaka je operacija zapisana, a rekonstruirana matematika daje iste bitove kao engine koji je već izvodio model.
+**Otvorio sam Qwen4-35B-A3B od prvog tokena do zadnjeg logita.** Svaki tenzor ima poznatu računsku ulogu, jednadžbe forward passa su zapisane, a na uspoređenim tokenima rekonstruirana matematika daje iste bitove kao engine koji je već izvodio model.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | **11,593** | katalogiziranih internih modula |
 | **63,326,236** | uspoređenih izračunatih vrijednosti, **0 različitih** |
 
-**[Qwen4: rastavljeni prikaz](https://aero-by-ai.github.io/qwen4-reversed/i18n/hr/)**: Rastavljeni prikaz modela Qwen4-35B-A3B: toranj od 40 slojeva, jedan rastavljen sloj, kartica svakog modula s jednadžbama i tenzorima, brojevi po sloju i 223 izmjerene činjenice.
+**[Qwen4: rastavljeni prikaz](https://aero-by-ai.github.io/qwen4-reversed/i18n/hr/)**: Rastavljeni prikaz modela Qwen4-35B-A3B: toranj od 40 slojeva, jedan rastavljen sloj, kartica svakog modula s jednadžbama i tenzorima, brojevi po sloju i 223 nalaza: izmjerenih, potvrđenih, neuspjelih i još otvorenih.
 
 ## Što sam pronašao i kako sam to provjerio
 
@@ -44,7 +44,7 @@ Od 160 headova, njih 16 nosi većinu starih činjenica iz razgovora.
 ### 6. Najmanji mogući pomak mijenja 1 predikciju od 6
 Pomakni zadnji bit vrijednosti u sloju 0 i promijeni se 16% predikcija sljedećeg tokena.
 
-**Provjera:** ponovio sam pomak na deset dubina. Učinak se smanjuje sloj po sloj i na kraju dosegne nulu. Uz zamrznut izbor experta pada otprilike 14 puta: upravo ga usmjeravanje na experte pojačava.
+**Provjera:** ponovio sam pomak na deset dubina (1,019 tokena; zadnje dvije na 418). Učinak se smanjuje sloj po sloj i na kraju dosegne nulu. Uz zamrznut izbor experta pada otprilike 14 puta: upravo ga usmjeravanje na experte pojačava.
 
 ### 7. Znamenke imaju vlastito mjesto u modelu
 Svaka znamenka od 1 do 9 ima vlastitu dimenziju u izlaznom vokabularu. Ista se odaziva na `6`, `６` i `六百` (šeststo).
@@ -64,7 +64,7 @@ Svaka znamenka od 1 do 9 ima vlastitu dimenziju u izlaznom vokabularu. Ista se o
 - Onih 85.5% izmjereno je dok model čita točan tekst. Pri slobodnom pisanju tih 16 headova samo za sebe dobilo je 15 od 36; svi headovi zajedno dobili su 36 od 36.
 - Sve ovo vrijedi za GGUF datoteku `Q8_0`.
 
-**Još otvoreno:** čemu služi svaki od 4 streama, zašto je `ple_key` toliko kritičan i koji je puni put neke činjenice od pitanja do odgovora. Izračun je riješen. Značenje svakog dijela nije, ni za ovaj ni za bilo koji drugi veliki model.
+**Još otvoreno:** čemu služi svaki od 4 streama, zašto je `ple_key` toliko kritičan i koji je puni put neke činjenice od pitanja do odgovora. Izračun je rekonstruiran i provjeren na gore navedenim putovima. Značenje svakog dijela nije, ni za ovaj ni za bilo koji drugi veliki model.
 
 ## Što je unutra
 
