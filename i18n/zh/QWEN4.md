@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - 960 个 head 的 half-life 中位数：由权重算出为 20.8 个 token，在文本上为 11.4 到 12.3。
 - 中位数 head 在 20 个 token 之后的保留率：21% 到 24%。
-- readout 中来自 20 个及更多 token 之前的占比：14% 到 18%，而 sparse attention 中为 47% 到 55%。
+- readout 中来自 20 个及更多 token 之前的占比：14% 到 18%，而 sparse attention 中为 47% 到 55%，基于三段最多 99 个 token 的文本。在各表所用的 211 个 token 的文本上：18% 和 64%。
 - 25 个 head 的静态 λ 低于 0.01。其中 24 个，与之共享同一 QK 的另一个 value head 每个 token 保留超过 97%。将这些配对置零并未使预测变差。
 - Conv1d 的 kernel 能量：q 有 90% 集中在 lag 0。k 和 v 在 lag 1 上分别占 58% 和 60%。
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 在来自 37 篇文本的 10,500 个 token 上，10,240 个 expert 中有 10,142 个被激活过。
 - 相邻 token 之间的 top-8 重叠率：43.4%（各层在 29% 到 52% 之间）。
-- 在相邻层之间，36% 的 expert（中位数）有匹配的 router key，但位于不同的索引。该比例随层间距离下降：相距 24 层及以上时中位数为零，另有 258 个孤立的配对。
+- 在相邻层之间，36% 的 expert（中位数）有匹配的 router key，几乎总是位于不同的索引（3,199 个匹配对中有 9 对索引相同）。该比例随层间距离下降：相距 24 层及以上时中位数为零，另有 258 个孤立的配对。
 
 **Hyper-connections**
-- Stream 3 在第 19 到 36 层之间几乎收不到来自 MoE 的写入（平均 gate 0.04，最大可能值 2），在 37 到 39 层重新收到（1.26）。
+- Stream 3 在第 19 到 36 层之间几乎收不到来自 MoE 的写入（平均 gate 0.06，最大可能值 2），在 37 到 39 层重新收到（1.20）。
 
 **PLE**
 - value 向量无法通过 unembedding 读出：775 个位置，与随机对照相同。
 - 将 `ple_key` 或 `ple_value` 置零会使模型崩溃。
 
 **Lens 与归因**
-- Tuned lens：从第 21 层起 top-1 超过第 0 层的水平，从第 26 层起优势明显。增益的一半在第 33 层达到。
+- Tuned lens：从第 21 层起，top-1 以 95% 的置信度高于第 0 层，从第 26 层起优势明显。最终 top-1 的一半在第 33 层达到，相对第 0 层增益的一半在第 34 层达到。
 - Direct logit attribution：绝对直接效应的 82% 来自第 31 到 39 层。
 - 对 path attribution 最高的 8 个模块做消融，24 个 prompt 中有 11 个的 argmax 改变。随机模块：120 次抽样中有 2 次。
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - 一个语义类别的渗流阈值接近其类内平均余弦 + 0.025。
 
 **数值稳定性**
-- 在某一层施加 1 LSB 的扰动，KL 在第 0 层为 0.26，在第 21 层为 0.020，在第 39 层之后为 0。
+- 在某一层施加 1 LSB 的扰动，KL 在第 0 层为 0.26，在第 21 层为 0.020，在第 39 层之后为 0。第 0 到 29 层在 1,019 个 token 上测量，第 34 和 39 层在 418 个上测量。
 - 路由会放大扰动：固定 expert 后，KL 从 0.32 降到 0.023。
 
 ## 文件
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | 控制 token 和 chat template |
 | `weights/moe_router_keys/` | 40 个原始的 `ffn_gate_inp` 张量 |
 | `weights/ssm_decay_params.gguf` | 30 个层的 `ssm_a`、`ssm_dt` 和 `ssm_beta_alpha` |
-| `modules/modules.jsonl` | 11,593 个模块及其张量和权重统计 |
+| `modules/modules.jsonl` | 11,593 个模块及其张量；其中 11,310 个附权重统计 |
 | `tensor_roles.tsv` | 每类张量的作用 |
 | `ssm/head_half_life.tsv` | 960 个 head 的静态衰减 |
 | `ssm/head_dynamics.tsv` | 在一段 211 个 token 的文本上的衰减、β、保留率和 readout 年龄 |
