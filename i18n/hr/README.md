@@ -16,55 +16,56 @@
 
 ## Što sam pronašao i kako sam to provjerio
 
-### 1. Cijeli je izračun rekonstruiran, bit po bit
-Jednadžbe u [QWEN4.md](QWEN4.md) pokrivaju svaki korak, od embeddinga do logita.
+### 1. Forward pass je rekonstruiran, bit po bit gdje je uspoređen
+Jednadžbe u [QWEN4.md](QWEN4.md) pokrivaju forward pass, od embeddinga do logita.
 
 **Provjera:** napisao sam engine od nule, [Demiurge](https://github.com/Aero-by-AI/demiurge), i usporedio ga s referentnim CPU kodom iz gufo 0.42 na istoj datoteci. 24 stvarna tokena, 63,326,236 vrijednosti, nijedan različit bit.
 
-### 2. Ukloni 8 dijelova od više tisuća i odgovor se promijeni
-Mogu pokazati na module koji guraju model prema nekoj riječi.
+### 2. Ukloni 8 odabranih dijelova od više tisuća i odgovor se promijeni u 11 od 24 prompta
+Metoda pokazuje na module koji na konačnu riječ utječu više nego nasumični.
 
 **Provjera:** uklonio sam 8 modula na koje sam pokazao, u 24 prompta ostavljena sa strane za test. Odgovor se promijenio u njih 11. Uklanjanje 8 nasumičnih modula promijenilo ga je u 2 od 120 pokušaja.
 
-### 3. 16 attention headova obavlja većinu pamćenja
-Od 160 headova, njih 16 nosi većinu starih činjenica iz razgovora.
+### 3. 16 attention headova vraća većinu starih činjenica dok model čita
+Od 160 headova, vraćanje starog konteksta u njih 16 vraća većinu starih činjenica iz razgovora, dok model čita zadani tekst.
 
-**Provjera:** sakrio sam stari kontekst od svih headova, a zatim ga vratio samo tim 16. Udio točnih tokena s činjenicama porastao je s 42.1% na 85.5%. Najbolja nasumična skupina od 16 dosegnula je 66.9%.
+**Provjera:** sakrio sam stari kontekst od svih headova, a zatim ga vratio samo tim 16. Udio točnih tokena s činjenicama porastao je s 42.1% na 85.5%. Najbolja od 3 nasumične skupine od 16, izvučenih u istim slojevima, dosegnula je 66.9%.
 
-### 4. Njegova tekuća memorija izblijedi napola za otprilike 12 tokena
-30 od 40 slojeva drži memoriju koja slabi. Stare činjenice preživljavaju kroz preostalih 10.
+### 4. U medijalnom headu tekuća memorija izblijedi napola za otprilike 12 tokena
+30 od 40 slojeva drži memoriju koja slabi. U izmjerenom readoutu stariji tokeni uglavnom dolaze kroz attention preostalih 10.
 
-**Provjera:** iz težina sam očitao slabljenje svih 960 memorijskih headova (medijan 20.8 tokena), a zatim ga izmjerio na stvarnom tekstu (11.4 do 12.3). Tekst ubrzava zaboravljanje.
+**Provjera:** iz težina sam očitao slabljenje svih 960 memorijskih headova (medijan 20.8 tokena), a zatim ga izmjerio na četiri stvarna teksta od 77 do 211 tokena (10.8 do 12.3). Na tekstu je zaboravljanje brže nego što kažu same težine.
 
-### 5. Jedna matrica može ugasiti cijeli model
-`ple_key` pripada lookup tablici koja se koristi u samo jednom sloju.
+### 5. Nuliranje jedne matrice oduzima svaki točan odgovor
+`ple_key` je key projekcija PLE-a, lookup tablice koja se koristi u samo jednom sloju.
 
-**Provjera:** postavio sam ga na nulu. Broj točnih odgovora pao je s 96 od 176 na 0 od 176.
+**Provjera:** postavio sam ga na nulu. Broj točnih odgovora pao je s 96 od 176 na 0 od 176. Nuliranje `ple_value`, projekcije pokraj nje, ostavilo ih je 16.
 
-### 6. Najmanji mogući pomak mijenja 1 predikciju od 6
-Pomakni zadnji bit vrijednosti u sloju 0 i promijeni se 16% predikcija sljedećeg tokena.
+### 6. Pomak zadnjeg bita u sloju 0 mijenja 1 predikciju od 6
+Pomakni zadnji bit vrijednosti u sloju 0 i promijeni se 16% predikcija sljedećeg tokena, na nizu od 1,019 tokena.
 
-**Provjera:** ponovio sam pomak na deset dubina (1,019 tokena; zadnje dvije na 418). Učinak se smanjuje sloj po sloj i na kraju dosegne nulu. Uz zamrznut izbor experta pada otprilike 14 puta: upravo ga usmjeravanje na experte pojačava.
+**Provjera:** ponovio sam pomak na deset dubina (1,019 tokena; zadnje dvije na 418). Učinak se smanjuje s dubinom i na zadnjem je sloju zabilježen kao nula. Uz zamrznut izbor experta u tom pokretanju pada otprilike 14 puta: većina pojačanja dolazi od usmjeravanja na experte.
 
-### 7. Znamenke imaju vlastito mjesto u modelu
-Svaka znamenka od 1 do 9 ima vlastitu dimenziju u izlaznom vokabularu. Ista se odaziva na `6`, `６` i `六百` (šeststo).
+### 7. Znamenke se poravnavaju s vlastitim dimenzijama u izlaznoj tablici
+U težinama izlaznog vokabulara svaka se znamenka od 1 do 9 poravnava s vlastitom dimenzijom. Ista se odaziva na `6`, `６` i `六百` (šeststo).
 
-**Provjera:** usporedio sam svih 2,048 dimenzija s nasumičnom kontrolom. Njih 774 ističe se za određene tokene.
+**Provjera:** usporedio sam svih 2,048 dimenzija s nasumičnom kontrolom. Njih 774 ističe se za određene tokene. To je očitano iz težina; koristi li model te dimenzije za pisanje znamenki nije testirano.
 
-## Pravila iza svakog broja
+## Pravila iza uzročnih tvrdnji
 
 1. **Usporedi sa slučajem.** Dijelovi koje sam ja odabrao moraju nadmašiti nasumično odabrane.
-2. **Ukloni i pogledaj.** Dio se računa kao uzrok samo ako njegovo uklanjanje mijenja odgovor.
+2. **Ukloni i pogledaj.** Dio se računa kao uzrok samo ako njegovo uklanjanje mijenja odgovor ili njegovu marginu.
 3. **Testiraj na nečem novom.** 24 prompta koja su ocijenila 8 modula nisu korištena za izradu metode.
-4. **Objavi.** Tablice s rezultatima su ovdje, a engine koji je napravio usporedbu je javan.
+4. **Objavi.** Tablice s rezultatima su ovdje (agregirane; nije objavljen svaki rezultat po promptu), a engine koji je napravio usporedbu je javan.
 
 ## Sitna slova
 
 - "Isti bitovi" provjereni su na 24 tokena. Attention indexer kreće tek od 2,052, pa je taj dio uspoređen na malim testnim modelima.
-- Onih 85.5% izmjereno je dok model čita točan tekst. Pri slobodnom pisanju tih 16 headova samo za sebe dobilo je 15 od 36; svi headovi zajedno dobili su 36 od 36.
-- Sve ovo vrijedi za GGUF datoteku `Q8_0`.
+- Onih 85.5% izmjereno je dok model čita točan tekst. Pri slobodnom pisanju tih 16 headova samo za sebe dobilo je 15 od 36; svi headovi osim tih 16 dobili su 34 od 36; svi headovi zajedno dobili su 36 od 36.
+- Test s 8 modula pokriva module koji djeluju na zadnjem tokenu. Uklanjanje 8 modula koji djeluju na ranijim tokenima nije nadmašilo nasumična izvlačenja.
+- Sve ovo vrijedi za GGUF datoteku `Q8_0`. `Q8_0` je naziv varijante: od njezina 882 tenzora 424 su Q8_0, 324 F32, 133 BF16 i 1 IQ4_NL.
 
-**Još otvoreno:** čemu služi svaki od 4 streama, zašto je `ple_key` toliko kritičan i koji je puni put neke činjenice od pitanja do odgovora. Izračun je rekonstruiran i provjeren na gore navedenim putovima. Značenje svakog dijela nije, ni za ovaj ni za bilo koji drugi veliki model.
+**Još otvoreno:** čemu služi svaki od 4 streama, zašto je `ple_key` toliko kritičan i koji je puni put neke činjenice od pitanja do odgovora. Izračun je rekonstruiran i provjeren na gore navedenim putovima. Značenje svakog dijela nije.
 
 ## Što je unutra
 
