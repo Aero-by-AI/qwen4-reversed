@@ -12,6 +12,8 @@
 | **11,593** | अंदरूनी modules सूचीबद्ध |
 | **63,326,236** | गणना किए गए मानों की तुलना हुई, **0 अलग** |
 
+**[Qwen4 exploded view](https://aero-by-ai.github.io/qwen4-reversed/i18n/hi/)**: Qwen4-35B-A3B का exploded view: 40 layers का tower, खोलकर अलग की गई एक layer, हर module का card उसकी equations और tensors के साथ, हर layer की संख्याएँ और 223 मापे गए तथ्य।
+
 ## मुझे क्या मिला, और मैंने उसे कैसे जाँचा
 
 ### 1. पूरी गणना दोबारा बनाई गई है, bit दर bit
