@@ -12,6 +12,8 @@
 | **11.593** | módulos internos catalogados |
 | **63.326.236** | valores calculados comparados, **0 diferentes** |
 
+**[Qwen4 em vista explodida](https://aero-by-ai.github.io/qwen4-reversed/i18n/pt/)**: Vista explodida do Qwen4-35B-A3B: a torre de 40 camadas, uma camada desmontada, a ficha de cada peça com as equações e os tensores, os números por camada e 223 fatos medidos.
+
 ## O que eu achei e como conferi
 
 ### 1. A conta inteira foi refeita, bit a bit
