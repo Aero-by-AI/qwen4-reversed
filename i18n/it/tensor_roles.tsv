@@ -1,0 +1,44 @@
+tensor	role	operation	dims	dtypes	count
+token_embd	Embedding dei token	E[token], replicato nei 4 stream	2048x248320	Q8_0	1
+per_layer_token_embd	Tabella hash degli n-grammi PLE	e = concat(table[row[h]]), h = 0..15	128x160003584	IQ4_NL	1
+output	Unembedding (lm_head)	logits = W·x	2048x248320	Q8_0	1
+output_hc_norm	RMSNorm per stream, HC mixer finale	n_s = RMS(r_s; γ_s)	8192	F32	1
+output_hc_down	down-projection dell'HC finale	l = SiLU(W·n / 4)	8192x256	BF16	1
+output_hc_up	gate degli stream dell'HC finale	G = σ(W·l); x = mean_s(n_s ⊙ G_s)	256x8192	BF16	1
+hc_attn_norm	RMSNorm per stream, HC mixer di attention/DeltaNet	n_s = RMS(r_s; γ_s)	8192	F32	40
+hc_attn_down_inject	down-projection HC (256 righe) + inject (4 righe)	l = SiLU(W_down·n / 4); r_s += y · 2σ((W_inject·n)_s / 4)	8192x260	Q8_0	40
+hc_attn_up	gate degli stream HC di attention/DeltaNet	G = σ(W·l); x = mean_s(n_s ⊙ G_s)	256x8192	Q8_0	40
+hc_ffn_norm	RMSNorm per stream, HC mixer del MoE	n_s = RMS(r_s; γ_s)	8192	F32	40
+hc_ffn_down_inject	down-projection HC (256 righe) + inject (4 righe)	l = SiLU(W_down·n / 4); r_s += y · 2σ((W_inject·n)_s / 4)	8192x260	BF16	40
+hc_ffn_up	gate degli stream HC del MoE	G = σ(W·l); x = mean_s(n_s ⊙ G_s)	256x8192	BF16	40
+attn_qkv_gate	Gated DeltaNet: QKV (8192 righe) + output gate (4096 righe)	P = W_qkv·x; z = W_gate·x	2048x12288	Q8_0	30
+ssm_conv1d	Gated DeltaNet: conv1d depthwise causale, kernel 4	[q,k,v] = SiLU(Σ w[i] ⊙ P[t−3+i])	4x8192	F32	30
+ssm_beta_alpha	Gated DeltaNet: β (32 righe) + α (32 righe)	β = W_β·x; α = W_α·x, uno per value head	2048x64	BF16	30
+ssm_a	Gated DeltaNet: tasso di decadimento A	λ = exp(A · softplus(α + dt))	32	F32	30
+ssm_dt.bias	Gated DeltaNet: bias del passo temporale	λ = exp(A · softplus(α + dt))	32	F32	30
+ssm_norm	Gated DeltaNet: RMSNorm del readout	o = RMS(S·q / √128; γ) ⊙ σ(z)	128	F32	30
+ssm_out	Gated DeltaNet: proiezione di output	y = W·concat(o)	4096x2048	Q8_0	30
+attn_q	Sparse attention: query + output gate, interlacciati per head	[q_h, gate_h] = W·x	2048x8192	Q8_0	10
+attn_k	Sparse attention: proiezione key	k = W·x	2048x512	Q8_0	10
+attn_v	Sparse attention: proiezione value	v = W·x	2048x512	Q8_0	10
+attn_q_norm	Sparse attention: QK-norm della query	q = RoPE(RMS(q; γ))	256	F32	10
+attn_k_norm	Sparse attention: QK-norm della key	k = RoPE(RMS(k; γ))	256	F32	10
+attn_output	Sparse attention: proiezione di output	y = W·concat((A·v) ⊙ σ(gate))	4096x2048	Q8_0	10
+indexer.q_proj	Block indexer: proiezione query	u = RoPE(RMS(W·x; γ))	2048x512	BF16	10
+indexer.k_proj	Block indexer: proiezione key	b_j = RoPE(RMS(block mean(W·x); γ))	2048x128	BF16	10
+indexer.q_norm	Block indexer: RMSNorm della query	γ di u	128	F32	10
+indexer.k_norm	Block indexer: RMSNorm della block key	γ di b_j	128	F32	10
+ffn_gate_inp	Router del MoE	p = softmax(W·x); top-8 rinormalizzato	2048x256	F32	40
+ffn_gate_exps	SwiGLU degli expert: proiezione gate	h = SiLU(W·x) ⊙ up	2048x512x256	Q8_0	40
+ffn_up_exps	SwiGLU degli expert: proiezione up	h = gate ⊙ (W·x)	2048x512x256	Q8_0	40
+ffn_down_exps	SwiGLU degli expert: proiezione down	y = Σ w_e · W_e·h_e	512x2048x256	Q8_0	40
+ffn_gate_inp_shexp	Gate dell'expert condiviso	s = σ(w·x)	2048	F32	40
+ffn_gate_shexp	SwiGLU dell'expert condiviso: proiezione gate	h = SiLU(W·x) ⊙ up	2048x512	Q8_0	40
+ffn_up_shexp	SwiGLU dell'expert condiviso: proiezione up	h = gate ⊙ (W·x)	2048x512	Q8_0	40
+ffn_down_shexp	SwiGLU dell'expert condiviso: proiezione down	y += s · W·h	512x2048	Q8_0	40
+ple_key	PLE: proiezione key	K = RMS(W·e; γ_K)	2048x8192	Q8_0	1
+ple_value	PLE: proiezione value	V = W·e	2048x2048	Q8_0	1
+ple_norm_key	PLE: RMSNorm della key	γ_K	8192	F32	1
+ple_norm_query	PLE: RMSNorm del residuo (query)	Q = RMS(r; γ_Q)	8192	F32	1
+ple_norm_conv	PLE: RMSNorm prima della conv1d	Z = RMS(U; γ_C)	8192	F32	1
+ple_conv1d	PLE: conv1d depthwise causale, kernel 4, dilation 3	r += U + SiLU(Σ w[k] ⊙ Z[t−3(3−k)])	4x8192	BF16	1

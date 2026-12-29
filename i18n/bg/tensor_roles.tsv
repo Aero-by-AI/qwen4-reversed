@@ -1,0 +1,44 @@
+tensor	role	operation	dims	dtypes	count
+token_embd	Token embedding	E[token], реплициран в 4-те stream-а	2048x248320	Q8_0	1
+per_layer_token_embd	PLE n-gram hash таблица	e = concat(table[row[h]]), h = 0..15	128x160003584	IQ4_NL	1
+output	Unembedding (lm_head)	logits = W·x	2048x248320	Q8_0	1
+output_hc_norm	RMSNorm за всеки stream, финален HC mixer	n_s = RMS(r_s; γ_s)	8192	F32	1
+output_hc_down	финална HC down-projection	l = SiLU(W·n / 4)	8192x256	BF16	1
+output_hc_up	финални HC stream gates	G = σ(W·l); x = mean_s(n_s ⊙ G_s)	256x8192	BF16	1
+hc_attn_norm	RMSNorm за всеки stream, HC mixer на attention/DeltaNet	n_s = RMS(r_s; γ_s)	8192	F32	40
+hc_attn_down_inject	HC down-projection (256 реда) + inject (4 реда)	l = SiLU(W_down·n / 4); r_s += y · 2σ((W_inject·n)_s / 4)	8192x260	Q8_0	40
+hc_attn_up	HC stream gates на attention/DeltaNet	G = σ(W·l); x = mean_s(n_s ⊙ G_s)	256x8192	Q8_0	40
+hc_ffn_norm	RMSNorm за всеки stream, HC mixer на MoE	n_s = RMS(r_s; γ_s)	8192	F32	40
+hc_ffn_down_inject	HC down-projection (256 реда) + inject (4 реда)	l = SiLU(W_down·n / 4); r_s += y · 2σ((W_inject·n)_s / 4)	8192x260	BF16	40
+hc_ffn_up	HC stream gates на MoE	G = σ(W·l); x = mean_s(n_s ⊙ G_s)	256x8192	BF16	40
+attn_qkv_gate	Gated DeltaNet: QKV (8192 реда) + output gate (4096 реда)	P = W_qkv·x; z = W_gate·x	2048x12288	Q8_0	30
+ssm_conv1d	Gated DeltaNet: causal depthwise conv1d, kernel 4	[q,k,v] = SiLU(Σ w[i] ⊙ P[t−3+i])	4x8192	F32	30
+ssm_beta_alpha	Gated DeltaNet: β (32 реда) + α (32 реда)	β = W_β·x; α = W_α·x, по една за всеки value head	2048x64	BF16	30
+ssm_a	Gated DeltaNet: скорост на затихване A	λ = exp(A · softplus(α + dt))	32	F32	30
+ssm_dt.bias	Gated DeltaNet: bias на времевата стъпка	λ = exp(A · softplus(α + dt))	32	F32	30
+ssm_norm	Gated DeltaNet: RMSNorm на readout-а	o = RMS(S·q / √128; γ) ⊙ σ(z)	128	F32	30
+ssm_out	Gated DeltaNet: output projection	y = W·concat(o)	4096x2048	Q8_0	30
+attn_q	Sparse attention: query + output gate, преплетени за всеки head	[q_h, gate_h] = W·x	2048x8192	Q8_0	10
+attn_k	Sparse attention: key projection	k = W·x	2048x512	Q8_0	10
+attn_v	Sparse attention: value projection	v = W·x	2048x512	Q8_0	10
+attn_q_norm	Sparse attention: QK-norm на query	q = RoPE(RMS(q; γ))	256	F32	10
+attn_k_norm	Sparse attention: QK-norm на key	k = RoPE(RMS(k; γ))	256	F32	10
+attn_output	Sparse attention: output projection	y = W·concat((A·v) ⊙ σ(gate))	4096x2048	Q8_0	10
+indexer.q_proj	Block indexer: query projection	u = RoPE(RMS(W·x; γ))	2048x512	BF16	10
+indexer.k_proj	Block indexer: key projection	b_j = RoPE(RMS(block mean(W·x); γ))	2048x128	BF16	10
+indexer.q_norm	Block indexer: query RMSNorm	γ на u	128	F32	10
+indexer.k_norm	Block indexer: RMSNorm на block key	γ на b_j	128	F32	10
+ffn_gate_inp	MoE router	p = softmax(W·x); пренормализиран top-8	2048x256	F32	40
+ffn_gate_exps	Expert SwiGLU: gate projection	h = SiLU(W·x) ⊙ up	2048x512x256	Q8_0	40
+ffn_up_exps	Expert SwiGLU: up projection	h = gate ⊙ (W·x)	2048x512x256	Q8_0	40
+ffn_down_exps	Expert SwiGLU: down projection	y = Σ w_e · W_e·h_e	512x2048x256	Q8_0	40
+ffn_gate_inp_shexp	Gate на споделения expert	s = σ(w·x)	2048	F32	40
+ffn_gate_shexp	SwiGLU на споделения expert: gate projection	h = SiLU(W·x) ⊙ up	2048x512	Q8_0	40
+ffn_up_shexp	SwiGLU на споделения expert: up projection	h = gate ⊙ (W·x)	2048x512	Q8_0	40
+ffn_down_shexp	SwiGLU на споделения expert: down projection	y += s · W·h	512x2048	Q8_0	40
+ple_key	PLE: key projection	K = RMS(W·e; γ_K)	2048x8192	Q8_0	1
+ple_value	PLE: value projection	V = W·e	2048x2048	Q8_0	1
+ple_norm_key	PLE: RMSNorm на key	γ_K	8192	F32	1
+ple_norm_query	PLE: RMSNorm на residual (query)	Q = RMS(r; γ_Q)	8192	F32	1
+ple_norm_conv	PLE: RMSNorm преди conv1d	Z = RMS(U; γ_C)	8192	F32	1
+ple_conv1d	PLE: causal depthwise conv1d, kernel 4, dilation 3	r += U + SiLU(Σ w[k] ⊙ Z[t−3(3−k)])	4x8192	BF16	1
