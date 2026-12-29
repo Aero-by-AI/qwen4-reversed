@@ -4,7 +4,7 @@
 
 # Qwen4 Reversed
 
-**Abrí Qwen4-35B-A3B desde el primer token hasta el último logit.** Cada tensor tiene una función conocida, cada operación está escrita, y las cuentas reconstruidas dan los mismos bits que un motor que ya ejecutaba el modelo.
+**Abrí Qwen4-35B-A3B desde el primer token hasta el último logit.** Cada tensor tiene una función computacional conocida, las ecuaciones del forward pass están escritas, y en los tokens comparados las cuentas reconstruidas dan los mismos bits que un motor que ya ejecutaba el modelo.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | **11,593** | módulos internos catalogados |
 | **63,326,236** | valores calculados comparados, **0 distintos** |
 
-**[Qwen4 en vista explosionada](https://aero-by-ai.github.io/qwen4-reversed/i18n/es/)**: Vista explosionada de Qwen4-35B-A3B: la torre de 40 capas, una capa desmontada, la ficha de cada módulo con sus ecuaciones y tensores, las cifras por capa y 223 hechos medidos.
+**[Qwen4 en vista explosionada](https://aero-by-ai.github.io/qwen4-reversed/i18n/es/)**: Vista explosionada de Qwen4-35B-A3B: la torre de 40 capas, una capa desmontada, la ficha de cada módulo con sus ecuaciones y tensores, las cifras por capa y 223 hallazgos: medidos, validados, fallidos y aún abiertos.
 
 ## Qué encontré y cómo lo comprobé
 
@@ -44,7 +44,7 @@ De 160 heads, 16 cargan con la mayoría de los datos antiguos de una conversaci�
 ### 6. El empujón más pequeño posible cambia 1 predicción de cada 6
 Mueve el último bit de los valores de la capa 0 y cambia el 16% de las predicciones del siguiente token.
 
-**Comprobación:** repetí el empujón en diez profundidades. El efecto se reduce capa a capa y llega a cero al final. Con la elección de experts congelada, baja unas 14 veces: el enrutado de experts es lo que lo amplifica.
+**Comprobación:** repetí el empujón en diez profundidades (1,019 tokens; las dos últimas en 418). El efecto se reduce capa a capa y llega a cero al final. Con la elección de experts congelada, baja unas 14 veces: el enrutado de experts es lo que lo amplifica.
 
 ### 7. Los dígitos tienen su propio lugar en el modelo
 Cada dígito del 1 al 9 tiene una dimensión propia en el vocabulario de salida. La misma responde a `6`, `６` y `六百` (seiscientos).
@@ -64,7 +64,7 @@ Cada dígito del 1 al 9 tiene una dimensión propia en el vocabulario de salida.
 - El 85.5% se mide mientras el modelo lee el texto correcto. Escribiendo libremente, esas 16 heads solas acertaron 15 de 36; todas las heads juntas acertaron 36 de 36.
 - Todo esto vale para el archivo GGUF `Q8_0`.
 
-**Aún abierto:** para qué sirve cada uno de los 4 streams, por qué `ple_key` es tan crítica y el camino completo de un dato desde la pregunta hasta la respuesta. El cálculo está resuelto. El significado de cada parte no, ni en este ni en ningún otro modelo grande.
+**Aún abierto:** para qué sirve cada uno de los 4 streams, por qué `ple_key` es tan crítica y el camino completo de un dato desde la pregunta hasta la respuesta. El cálculo está reconstruido y comprobado en los caminos indicados arriba. El significado de cada parte no, ni en este ni en ningún otro modelo grande.
 
 ## Qué hay dentro
 

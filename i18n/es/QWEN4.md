@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - Half-life mediana de las 960 heads: 20.8 tokens según los pesos y de 11.4 a 12.3 en texto.
 - Retención en la head mediana después de 20 tokens: 21% a 24%.
-- Parte del readout que viene de 20 o más tokens atrás: 14% a 18%, frente a 47% a 55% en la sparse attention.
+- Parte del readout que viene de 20 o más tokens atrás: 14% a 18%, frente a 47% a 55% en la sparse attention, en tres textos de hasta 99 tokens. En el texto de 211 tokens de las tablas: 18% y 64%.
 - 25 heads tienen un λ estático por debajo de 0.01. En 24 de ellas, la value head que comparte la misma QK retiene más del 97% por token. Poner estos pares en cero no degradó la predicción.
 - Energía del kernel de la conv1d: q concentra el 90% en lag 0. k y v tienen 58% y 60% en lag 1.
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 10,142 de los 10,240 experts se activaron en 10,500 tokens de 37 textos.
 - Solapamiento del top-8 entre tokens consecutivos: 43.4% (29% a 52% según la capa).
-- Entre capas contiguas, el 36% de los experts (mediana) tiene una router key coincidente, en un índice distinto. Esto cae con la distancia: mediana cero a partir de 24 capas, con 258 pares aislados.
+- Entre capas contiguas, el 36% de los experts (mediana) tiene una router key coincidente, casi siempre en un índice distinto (9 de los 3,199 pares coincidentes comparten el índice). Esto cae con la distancia: mediana cero a partir de 24 capas, con 258 pares aislados.
 
 **Hyper-connections**
-- El stream 3 casi no recibe escrituras del MoE entre las capas 19 y 36 (gate medio 0.04, máximo posible 2) y vuelve a recibirlas de la 37 a la 39 (1.26).
+- El stream 3 casi no recibe escrituras del MoE entre las capas 19 y 36 (gate medio 0.06, máximo posible 2) y vuelve a recibirlas de la 37 a la 39 (1.20).
 
 **PLE**
 - El vector value no se puede leer a través del unembedding: 775 posiciones, igual que el control aleatorio.
 - Poner en cero `ple_key` o `ple_value` hace colapsar el modelo.
 
 **Lens y atribución**
-- Tuned lens: su top-1 supera al de la capa 0 a partir de la capa 21, con un margen claro a partir de la capa 26. La mitad de la ganancia se alcanza en la capa 33.
+- Tuned lens: su top-1 está por encima del de la capa 0 con 95% de confianza a partir de la capa 21, con un margen claro a partir de la capa 26. La mitad del top-1 final se alcanza en la capa 33, y la mitad de la ganancia sobre la capa 0 en la capa 34.
 - Direct logit attribution: el 82% del efecto directo absoluto viene de las capas 31 a 39.
 - La ablación de los 8 módulos con mayor path attribution cambia el argmax en 11 de 24 prompts. Módulos al azar: 2 en 120 sorteos.
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - El umbral de percolación de una categoría semántica queda cerca del coseno medio intracategoría + 0.025.
 
 **Estabilidad numérica**
-- Perturbar 1 LSB en una capa da una KL de 0.26 en la capa 0, 0.020 en la capa 21 y 0 después de la capa 39.
+- Perturbar 1 LSB en una capa da una KL de 0.26 en la capa 0, 0.020 en la capa 21 y 0 después de la capa 39. Las capas 0 a 29 se midieron en 1,019 tokens, las capas 34 y 39 en 418.
 - El routing lo amplifica: con los experts fijos, la KL baja de 0.32 a 0.023.
 
 ## Archivos
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | tokens de control y chat template |
 | `weights/moe_router_keys/` | los 40 tensores `ffn_gate_inp` originales |
 | `weights/ssm_decay_params.gguf` | `ssm_a`, `ssm_dt` y `ssm_beta_alpha` de las 30 capas |
-| `modules/modules.jsonl` | 11,593 módulos con sus tensores y estadísticas de pesos |
+| `modules/modules.jsonl` | 11,593 módulos con sus tensores; estadísticas de pesos para 11,310 de ellos |
 | `tensor_roles.tsv` | función de cada tipo de tensor |
 | `ssm/head_half_life.tsv` | decaimiento estático de las 960 heads |
 | `ssm/head_dynamics.tsv` | decaimiento, β, retención y edad del readout en un texto de 211 tokens |
