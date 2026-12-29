@@ -12,6 +12,8 @@
 | **11,593** | interne Module katalogisiert |
 | **63,326,236** | berechnete Werte verglichen, **0 abweichend** |
 
+**[Qwen4 Explosionsansicht](https://aero-by-ai.github.io/qwen4-reversed/i18n/de/)**: Explosionsansicht von Qwen4-35B-A3B: der Turm aus 40 Layern, ein zerlegter Layer, die Karte jedes Moduls mit Gleichungen und Tensoren, die Zahlen pro Layer und 223 gemessene Fakten.
+
 ## Was ich gefunden habe und wie ich es geprüft habe
 
 ### 1. Die gesamte Berechnung ist nachgebaut, Bit für Bit
