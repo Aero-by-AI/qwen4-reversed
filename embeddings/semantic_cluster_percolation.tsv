@@ -1,0 +1,33 @@
+category	embed_threshold_cosine	unembed_threshold_cosine
+feelings	0.139	0.133
+animals	0.099	0.156
+foods	0.098	0.093
+colors	0.233	0.279
+body	0.122	0.108
+countries	0.237	0.304
+cities	0.194	0.242
+first names	0.194	0.154
+months and days	0.204	0.25
+numbers	0.269	0.336
+family	0.174	0.204
+professions	0.118	0.152
+clothes	0.098	0.116
+vehicles	0.11	0.119
+furniture	0.098	0.105
+tools	0.088	0.067
+weather	0.115	0.126
+plants	0.087	0.102
+metals	0.156	0.194
+mathematics	0.142	0.088
+programming	0.119	0.086
+medicine	0.116	0.112
+law	0.096	0.078
+money	0.117	0.099
+religion	0.099	0.094
+music	0.094	0.132
+sports	0.142	0.184
+war	0.094	0.094
+motion	0.109	0.103
+speech	0.121	0.129
+geography	0.118	0.121
+time	0.157	0.178
