@@ -16,55 +16,56 @@
 
 ## O que eu achei e como conferi
 
-### 1. A conta inteira foi refeita, bit a bit
-As equações do [QWEN4.md](QWEN4.md) cobrem todos os passos, do embedding aos logits.
+### 1. A conta do modelo foi refeita, bit a bit onde foi comparada
+As equações do [QWEN4.md](QWEN4.md) cobrem a passagem do modelo, do embedding aos logits.
 
 **Prova:** escrevi um motor do zero, o [Demiurge](https://github.com/Aero-by-AI/demiurge), e comparei com o código de referência em CPU do gufo 0.42, no mesmo arquivo. 24 tokens reais, 63.326.236 valores, nenhum bit diferente.
 
-### 2. Tire 8 peças entre milhares e a resposta muda
-Consigo apontar os módulos que empurram o modelo para uma palavra.
+### 2. Tire 8 peças escolhidas entre milhares e a resposta muda em 11 de 24 prompts
+O método aponta módulos que pesam na palavra final mais que módulos sorteados.
 
 **Prova:** tirei os 8 módulos que eu tinha apontado, em 24 prompts separados só para o teste. A resposta mudou em 11. Tirar 8 módulos sorteados mudou em 2 de 120 tentativas.
 
-### 3. 16 attention heads fazem a maior parte da lembrança
-De 160 heads, 16 carregam a maior parte dos fatos antigos da conversa.
+### 3. 16 attention heads recuperam a maior parte dos fatos antigos enquanto o modelo lê
+De 160 heads, devolver o contexto antigo a 16 deles recupera a maior parte dos fatos antigos da conversa, com o modelo lendo um texto dado.
 
-**Prova:** escondi o contexto antigo de todos os heads e devolvi só a esses 16. Os acertos nos tokens de fatos foram de 42,1% para 85,5%. O melhor grupo sorteado de 16 chegou a 66,9%.
+**Prova:** escondi o contexto antigo de todos os heads e devolvi só a esses 16. Os acertos nos tokens de fatos foram de 42,1% para 85,5%. O melhor de 3 grupos sorteados de 16, nas mesmas camadas, chegou a 66,9%.
 
-### 4. A memória corrente cai à metade em uns 12 tokens
-30 das 40 camadas guardam uma memória que decai. Os fatos antigos sobrevivem pelas outras 10.
+### 4. No head mediano, a memória corrente cai à metade em uns 12 tokens
+30 das 40 camadas guardam uma memória que decai. Na leitura medida, os tokens mais antigos chegam principalmente pela atenção das outras 10.
 
-**Prova:** li o decaimento dos 960 heads de memória nos pesos (mediana de 20,8 tokens) e depois medi em texto real (11,4 a 12,3). O texto acelera o esquecimento.
+**Prova:** li o decaimento dos 960 heads de memória nos pesos (mediana de 20,8 tokens) e depois medi em quatro textos reais de 77 a 211 tokens (10,8 a 12,3). Em texto, o esquecimento é mais rápido do que os pesos sozinhos dizem.
 
-### 5. Uma única matriz derruba o modelo inteiro
-`ple_key` faz parte de uma tabela de consulta usada em uma só camada.
+### 5. Zerar uma única matriz tira todos os acertos
+`ple_key` é a projeção da chave do PLE, uma tabela de consulta usada em uma só camada.
 
-**Prova:** zerei essa matriz. Os acertos foram de 96 em 176 para 0 em 176.
+**Prova:** zerei essa matriz. Os acertos foram de 96 em 176 para 0 em 176. Zerar `ple_value`, a projeção ao lado, deixou 16.
 
-### 6. O menor empurrão possível muda 1 previsão em cada 6
-Mexa no último bit dos valores da camada 0 e 16% das previsões do próximo token mudam.
+### 6. Um empurrão de último bit na camada 0 muda 1 previsão em cada 6
+Mexa no último bit dos valores da camada 0 e 16% das previsões do próximo token mudam, em uma sequência de 1.019 tokens.
 
-**Prova:** repeti o empurrão em dez profundidades (1.019 tokens; as duas últimas em 418). O efeito diminui camada a camada e zera no fim. Com a escolha dos experts congelada, cai cerca de 14 vezes: quem amplifica é o roteamento.
+**Prova:** repeti o empurrão em dez profundidades (1.019 tokens; as duas últimas em 418). O efeito diminui com a profundidade e foi registrado como zero na última camada. Com a escolha dos experts congelada, cai cerca de 14 vezes nesse ensaio: a maior parte da amplificação vem do roteamento.
 
-### 7. Os dígitos têm lugar próprio no modelo
-Cada dígito de 1 a 9 tem uma dimensão só dele no vocabulário de saída. A mesma responde a `6`, `６` e `六百` (seiscentos).
+### 7. Os dígitos se alinham a dimensões próprias na tabela de saída
+Nos pesos do vocabulário de saída, cada dígito de 1 a 9 se alinha a uma dimensão só dele. A mesma responde a `6`, `６` e `六百` (seiscentos).
 
-**Prova:** comparei as 2.048 dimensões com um controle aleatório. 774 se destacam para tokens específicos.
+**Prova:** comparei as 2.048 dimensões com um controle aleatório. 774 se destacam para tokens específicos. Isso é lido nos pesos; não foi testado se o modelo usa essas dimensões para escrever dígitos.
 
-## As regras por trás de cada número
+## As regras por trás das afirmações de causa
 
 1. **Comparar com o acaso.** A peça que eu escolhi tem de ganhar da sorteada.
-2. **Tirar e olhar.** Uma peça só conta como causa se tirá-la muda a resposta.
+2. **Tirar e olhar.** Uma peça só conta como causa se tirá-la muda a resposta ou a margem dela.
 3. **Testar em coisa nova.** Os 24 prompts que julgaram os 8 módulos não foram usados para montar o método.
-4. **Publicar.** As tabelas de resultado estão aqui, e o motor que fez a comparação é público.
+4. **Publicar.** As tabelas de resultado estão aqui (agregadas; nem todo resultado por prompt está publicado), e o motor que fez a comparação é público.
 
 ## As letras miúdas
 
 - "Mesmos bits" foi conferido em 24 tokens. O indexador da atenção só entra a partir de 2.052, então essa parte foi comparada em modelos pequenos de teste.
-- Os 85,5% são medidos com o modelo lendo o texto correto. Escrevendo livremente, só esses 16 heads acertaram 15 de 36; com todos, 36 de 36.
-- Tudo vale para o arquivo GGUF em `Q8_0`.
+- Os 85,5% são medidos com o modelo lendo o texto correto. Escrevendo livremente, só esses 16 heads acertaram 15 de 36; todos menos esses 16, 34 de 36; com todos, 36 de 36.
+- O teste dos 8 módulos cobre módulos que agem no último token. Tirar 8 módulos que agem em tokens anteriores não ganhou dos sorteios.
+- Tudo vale para o arquivo GGUF em `Q8_0`. `Q8_0` é o nome da variante: dos 882 tensores, 424 são Q8_0, 324 F32, 133 BF16 e 1 IQ4_NL.
 
-**Ainda em aberto:** para que serve cada um dos 4 streams, por que `ple_key` é tão crítico e o caminho completo de um fato da pergunta até a resposta. A conta está refeita e conferida nos caminhos listados acima. O significado de cada peça não está, nem neste nem em nenhum outro modelo grande.
+**Ainda em aberto:** para que serve cada um dos 4 streams, por que `ple_key` é tão crítico e o caminho completo de um fato da pergunta até a resposta. A conta está refeita e conferida nos caminhos listados acima. O significado de cada peça não está.
 
 ## O que tem aqui
 

@@ -12,13 +12,13 @@
 | Residual | hyper-connections: 4 streams × d_model 2048 |
 | HC mixer | low-rank 256, dois por bloco e um antes do lm_head |
 | Sparse attention | GQA: 16 query heads, 2 KV heads, d_head 256, output gating, QK-norm |
-| Block indexer | 4 heads × 128, blocos de 4 tokens, top-512 blocos (2048 tokens). Ativo a partir de 2.052 tokens |
+| Block indexer | 4 heads × 128, blocos de 4 tokens, top-512 blocos (2048 tokens). Ativo a partir de 2.052 tokens pela regra do código; não medido nesse regime |
 | Gated DeltaNet | 32 value heads, 16 QK heads, estado 128 × 128 por value head, conv1d causal de kernel 4 |
 | MoE | 256 experts por bloco, top-8, mais 1 shared expert. SwiGLU, d_ff 512 |
 | PLE | embedding de bigramas e trigramas por hashing, injetado só no bloco 1. 16 hash heads × 128 |
 | RoPE | 64 dimensões por head, θ = 10⁷ |
 | Vocabulário | 248.320, BPE byte-level |
-| Contexto | 1.048.576 tokens |
+| Limite de contexto (configurado) | 1.048.576 tokens |
 
 ## Forward pass
 
@@ -39,7 +39,7 @@ r_s += y · 2σ( (W_inject · concat(n))_s / 4 )   um escalar por stream
 
 Tensores fundidos: `hc_*_down_inject` = 256 linhas de `W_down` + 4 de `W_inject`.
 
-**PLE** (bloco 1, antes do HC mixer). `c₀` = token atual, `c₁`, `c₂` = anteriores. Token inexistente ou EOS anterior (248044) vira EOS, junto com todos os mais antigos. EOS no token atual não corta o histórico.
+**PLE** (bloco 1, antes do HC mixer). `c₀` = token atual, `c₁`, `c₂` = anteriores. Token inexistente ou EOS anterior (248044) vira EOS, junto com todos os mais antigos. EOS no token atual não corta o histórico. Aqui EOS é o id de fronteira próprio do PLE, 248044 (`<|endoftext|>`, `qwen4exp.ple.eos_token_id`, também o id de padding do tokenizer). O EOS do tokenizer é outro: 248046 (`<|im_end|>`).
 
 ```
 B = (c₀·m₀) xor (c₁·m₁)        T = B xor (c₂·m₂)          uint64 com overflow
@@ -53,7 +53,7 @@ Z   = RMS(U; γ_C)
 r  += U + SiLU( Σ_k w[k] ⊙ Z[t − 3(3−k)] )               k = 0..3, depthwise, dilation 3, histórico inicial 0
 ```
 
-`m = (23703573157769, 20109073645365, 8052911324071)`. `offset` e `size` em `config/gguf_metadata.json` (`qwen4exp.ple.head_offsets`, `head_vocab_sizes`). A tabela tem 160.003.584 linhas, das quais 160.003.086 endereçáveis. As 498 últimas são padding.
+`m = (23703573157769, 20109073645365, 8052911324071)`. `offset` e `size` em `config/gguf_metadata.json` (`qwen4exp.ple.head_offsets`, `head_vocab_sizes`). A tabela tem 160.003.584 linhas, das quais 160.003.086 dentro das faixas de hash. As 498 últimas são padding.
 
 **Gated DeltaNet.** Value head `h` usa o QK head `h mod 16`. Estado `S_h` inicial 0.
 
@@ -103,9 +103,9 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 
 **Saída.** HC mixer final sem inject, `logits = W_lm_head · x`, `W_lm_head` separado do embedding.
 
-**Aritmética de inferência em Q8_0.** Antes de cada produto com matriz Q8_0, a ativação é quantizada em blocos de 32: `d = max|x|/127`, `x̂ = fp16(d) · round(x/d)`. KV, chaves de bloco do indexer, `W_router` e `w_shared` em FP16. Tabela do PLE em IQ4_NL.
+**Aritmética de inferência em Q8_0 (resumo).** Antes de cada produto com matriz Q8_0, a ativação é quantizada em blocos de 32: `d = max|x|/127`, `x̂ = fp16(d) · round(x/d)`. KV, chaves de bloco do indexer, `W_router` e `w_shared` em FP16 na execução (os dois últimos estão guardados em F32). Tabela do PLE em IQ4_NL.
 
-**Tokenizer.** NFC, pre-tokenização por regex, mapa byte→Unicode do GPT-2 e BPE por rank de merge. Cada dígito é um token separado:
+**Tokenizer.** NFC, pre-tokenização por regex, mapa byte→Unicode do GPT-2 e BPE por rank de merge. A regex separa cada dígito em um pedaço próprio:
 
 ```
 '(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+
@@ -114,40 +114,40 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 ## Medidas
 
 **Gated DeltaNet**
-- Half-life mediano dos 960 heads: 20,8 tokens pelos pesos e 11,4 a 12,3 em texto.
-- Retenção no head mediano após 20 tokens: 21% a 24%.
+- Half-life mediano dos 960 heads: 20,8 tokens pelos pesos e 10,8 a 12,3 em quatro textos de 77 a 211 tokens.
+- Retenção no head mediano após 20 tokens: 21% a 24% nesses textos (os pesos sozinhos dão 51%).
 - Fração do readout vinda de 20 ou mais tokens atrás: 14% a 18%, contra 47% a 55% na sparse attention, em três textos de até 99 tokens. No texto de 211 tokens das tabelas: 18% e 64%.
-- 25 heads têm λ estático abaixo de 0,01. Em 24 deles, o value head que divide o mesmo QK retém mais de 97% por token. Zerar esses pares não degradou a predição.
-- Energia do kernel da conv1d: q concentra 90% no lag 0. k e v têm 58% e 60% no lag 1.
+- 25 heads têm λ estático abaixo de 0,01. Em 24 deles, o value head que divide o mesmo QK retém mais de 97% por token. Zerar esses pares não degradou a predição além do controle aleatório (a resposta mudou em 3 de 24 casos, igual ao sorteio).
+- Energia do kernel da conv1d, média dos pesos: q concentra 90% no lag 0. k e v têm 58% e 60% no lag 1.
 
 **Sparse attention**
-- Retrieval heads: devolver o contexto antigo a 16 dos 160 heads, todos da camada 19 em diante, leva o acerto de tokens factuais de 42,1% a 85,5% com teacher forcing (melhor controle aleatório: 66,9%). Em geração livre, 15 de 36, contra 36 de 36 com todos os heads.
-- Block indexer: 1/8 dos blocos captura 58,3% da massa de atenção (oracle 68,2%, recência 30,8%, aleatório 11,0%). O mesmo ranking captura 50,6% quatro camadas à frente.
+- Retrieval heads: devolver o contexto antigo a 16 dos 160 heads, todos da camada 19 em diante, leva o acerto de tokens factuais de 42,1% a 85,5% com teacher forcing (melhor de 3 grupos sorteados nas mesmas camadas: 66,9%). Em geração livre, 15 de 36 só com esses 16, 34 de 36 com todos os heads menos esses 16, e 36 de 36 com todos.
+- Block indexer, avaliado em textos abaixo de 2.048 posições, onde ele ainda não descarta nada: 1/8 dos blocos captura 58,3% da massa de atenção (oracle 68,2%, recência 30,8%, aleatório 11,0%). O mesmo ranking captura 50,6% quatro camadas à frente.
 
 **MoE**
 - 10.142 dos 10.240 experts ativados em 10.500 tokens de 37 textos.
-- Overlap do top-8 entre tokens consecutivos: 43,4% (29% a 52% por camada).
+- Overlap do top-8 entre tokens consecutivos: 43,4%, média das 40 camadas (29% a 52% por camada).
 - Entre camadas adjacentes, 36% dos experts (mediana) têm router key correspondente, quase sempre em outro índice (9 dos 3.199 pares correspondentes ficam no mesmo índice). Cai com a distância: mediana zero a 24 camadas ou mais, com 258 pares isolados.
 
 **Hyper-connections**
-- O stream 3 quase não recebe escrita do MoE entre as camadas 19 e 36 (gate médio 0,06, máximo possível 2) e volta a receber em 37 a 39 (1,20).
+- O gate de escrita do MoE no stream 3 fica perto de zero entre as camadas 19 e 36 (média 0,06, máximo possível 2) e volta a abrir em 37 a 39 (1,20). O gate é lido nos pesos; o que é de fato escrito também depende do vetor que ele multiplica.
 
 **PLE**
-- O vetor de valor não é legível pelo unembedding: 775 posições, igual ao controle aleatório.
-- Zerar `ple_key` ou `ple_value` colapsa o modelo.
+- A projeção direta do vetor de valor pelo unembedding não é legível: 775 posições, igual ao controle aleatório.
+- Zerar `ple_key` leva os acertos de 96 para 0 em 176. Zerar `ple_value`, de 96 para 16.
 
 **Lens e atribuição**
 - Tuned lens: o top-1 fica acima do da camada 0 com 95% de confiança a partir da 21, com margem clara a partir da 26. Metade do top-1 final é alcançada na 33, e metade do ganho sobre a camada 0 na 34.
-- Direct logit attribution: 82% do efeito direto absoluto vem das camadas 31 a 39.
-- Ablar os 8 módulos de maior path attribution muda o argmax em 11 de 24 prompts. Módulos aleatórios: 2 em 120 sorteios.
+- Direct logit attribution: 82% do efeito direto absoluto vem das camadas 31 a 39. É atribuição somada em 48 prompts, não a parcela causal das decisões.
+- Ablar os 8 módulos de maior path attribution muda o argmax em 11 de 24 prompts. Módulos aleatórios: 2 em 120 sorteios. Só foram testados módulos que agem na última posição; 8 módulos de posições anteriores não ganharam dos sorteios.
 
 **Embeddings**
-- 774 das 2.048 dimensões do unembedding têm pico de token acima do controle aleatório (218 no embedding). Cada dígito de 1 a 9 tem uma dimensão própria.
-- O limiar de percolação de uma categoria semântica fica perto do cosseno médio intracategoria + 0,025.
+- 774 das 2.048 dimensões do unembedding têm pico de token acima do controle aleatório (218 no embedding). Cada dígito de 1 a 9 se alinha a uma dimensão própria. É alinhamento nos pesos, não um teste de causa.
+- O limiar de percolação de uma categoria semântica fica perto do cosseno médio intracategoria + 0,025. É um ajuste empírico em 32 categorias; não detecta a mistura de dois temas.
 
 **Estabilidade numérica**
 - Perturbar 1 LSB numa camada dá KL de 0,26 na camada 0, 0,020 na 21 e 0 depois da 39. As camadas 0 a 29 foram medidas em 1.019 tokens, as camadas 34 e 39 em 418.
-- O roteamento amplifica: com os experts fixados, a KL cai de 0,32 para 0,023.
+- Nesse ensaio, o roteamento amplifica: com os experts fixados, a KL cai de 0,32 para 0,023.
 
 ## Arquivos
 
@@ -180,6 +180,6 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `lens/tuned_lens_by_layer.tsv` | tuned lens e logit lens por camada |
 | `embeddings/basis_token_alignment.tsv` | tokens alinhados a cada dimensão do embedding e do unembedding |
 | `embeddings/semantic_cluster_percolation.tsv` | limiar de percolação de 32 categorias |
-| `attribution/direct_logit_attribution.tsv` | efeito direto e por caminho de cada módulo na margem de logits, 48 prompts |
+| `attribution/direct_logit_attribution.tsv` | efeito direto e por caminho, na margem de logits, dos 3.457 módulos que aparecem nos 48 prompts |
 | `attribution/zero_ablation.tsv` | acertos antes e depois de zerar cada tipo de tensor |
 | `numerics/lsb_perturbation_kl.tsv` | KL por camada perturbada em 1 LSB |
