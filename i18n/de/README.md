@@ -16,55 +16,56 @@
 
 ## Was ich gefunden habe und wie ich es geprüft habe
 
-### 1. Die gesamte Berechnung ist nachgebaut, Bit für Bit
-Die Gleichungen in [QWEN4.md](QWEN4.md) decken jeden Schritt ab, vom Embedding bis zu den Logits.
+### 1. Der Forward Pass ist nachgebaut, Bit für Bit, wo verglichen
+Die Gleichungen in [QWEN4.md](QWEN4.md) decken den Forward Pass ab, vom Embedding bis zu den Logits.
 
 **Prüfung:** Ich habe eine Engine von Grund auf geschrieben, [Demiurge](https://github.com/Aero-by-AI/demiurge), und sie mit dem CPU-Referenzcode von gufo 0.42 auf derselben Datei verglichen. 24 echte Token, 63,326,236 Werte, kein einziges abweichendes Bit.
 
-### 2. Entfernt man 8 Teile von Tausenden, ändert sich die Antwort
-Ich kann auf die Module zeigen, die das Modell zu einem Wort schieben.
+### 2. Entfernt man 8 ausgewählte Teile von Tausenden, ändert sich die Antwort in 11 von 24 Prompts
+Die Methode zeigt auf Module, die stärker auf das endgültige Wort wirken als zufällige.
 
 **Prüfung:** Ich habe die 8 Module entfernt, auf die ich gezeigt hatte, in 24 Prompts, die für den Test zurückgehalten waren. Die Antwort änderte sich in 11. Das Entfernen von 8 zufälligen Modulen änderte sie in 2 von 120 Versuchen.
 
-### 3. 16 Attention-Heads erledigen den Großteil des Erinnerns
-Von 160 Heads tragen 16 die meisten alten Fakten eines Gesprächs.
+### 3. 16 Attention-Heads holen die meisten alten Fakten zurück, während das Modell liest
+Gibt man von 160 Heads den alten Kontext an 16 zurück, werden die meisten alten Fakten eines Gesprächs zurückgeholt, während das Modell einen vorgegebenen Text liest.
 
-**Prüfung:** Ich habe den alten Kontext vor allen Heads verborgen und ihn dann nur diesen 16 zurückgegeben. Der Anteil korrekter Fakten-Token stieg von 42.1% auf 85.5%. Die beste zufällige Gruppe von 16 erreichte 66.9%.
+**Prüfung:** Ich habe den alten Kontext vor allen Heads verborgen und ihn dann nur diesen 16 zurückgegeben. Der Anteil korrekter Fakten-Token stieg von 42.1% auf 85.5%. Die beste von 3 zufälligen Gruppen von 16, in denselben Layern gezogen, erreichte 66.9%.
 
-### 4. Sein laufendes Gedächtnis verblasst in etwa 12 Token auf die Hälfte
-30 der 40 Layer halten ein Gedächtnis, das zerfällt. Die alten Fakten überleben über die anderen 10.
+### 4. Im Median-Head verblasst das laufende Gedächtnis in etwa 12 Token auf die Hälfte
+30 der 40 Layer halten ein Gedächtnis, das zerfällt. Im gemessenen Readout kommen ältere Token überwiegend über die Attention der anderen 10.
 
-**Prüfung:** Ich habe den Zerfall aller 960 Gedächtnis-Heads aus den Gewichten gelesen (Median 20.8 Token) und ihn dann auf echtem Text gemessen (11.4 bis 12.3). Der Text beschleunigt das Vergessen.
+**Prüfung:** Ich habe den Zerfall aller 960 Gedächtnis-Heads aus den Gewichten gelesen (Median 20.8 Token) und ihn dann auf vier echten Texten mit 77 bis 211 Token gemessen (10.8 bis 12.3). Auf Text geht das Vergessen schneller, als die Gewichte allein sagen.
 
-### 5. Eine einzige Matrix kann das ganze Modell lahmlegen
-`ple_key` gehört zu einer Lookup-Tabelle, die in einem einzigen Layer verwendet wird.
+### 5. Das Nullsetzen einer einzigen Matrix nimmt jede richtige Antwort weg
+`ple_key` ist die Key-Projektion des PLE, einer Lookup-Tabelle, die in einem einzigen Layer verwendet wird.
 
-**Prüfung:** Ich habe sie auf null gesetzt. Die korrekten Antworten fielen von 96 von 176 auf 0 von 176.
+**Prüfung:** Ich habe sie auf null gesetzt. Die korrekten Antworten fielen von 96 von 176 auf 0 von 176. Das Nullsetzen von `ple_value`, der Projektion daneben, ließ 16 übrig.
 
-### 6. Der kleinstmögliche Stoß ändert 1 Vorhersage von 6
-Verschiebt man das letzte Bit der Werte in Layer 0, ändern sich 16% der Next-Token-Vorhersagen.
+### 6. Ein Stoß am letzten Bit in Layer 0 ändert 1 Vorhersage von 6
+Verschiebt man das letzte Bit der Werte in Layer 0, ändern sich 16% der Next-Token-Vorhersagen, auf einer Sequenz von 1,019 Token.
 
-**Prüfung:** Ich habe den Stoß in zehn Tiefen wiederholt (1,019 Token; die letzten zwei auf 418). Der Effekt schrumpft Layer für Layer und erreicht am Ende null. Bei eingefrorener Wahl der Experts sinkt er etwa um den Faktor 14: Das Expert-Routing ist es, was ihn verstärkt.
+**Prüfung:** Ich habe den Stoß in zehn Tiefen wiederholt (1,019 Token; die letzten zwei auf 418). Der Effekt schrumpft mit der Tiefe und ist beim letzten Layer als null verzeichnet. Bei eingefrorener Wahl der Experts sinkt er in diesem Lauf etwa um den Faktor 14: Der größte Teil der Verstärkung kommt vom Expert-Routing.
 
-### 7. Ziffern haben ihren eigenen Platz im Modell
-Jede Ziffer von 1 bis 9 hat eine eigene Dimension im Ausgabevokabular. Dieselbe reagiert auf `6`, `６` und `六百` (sechshundert).
+### 7. Ziffern richten sich in der Ausgabetabelle an eigenen Dimensionen aus
+In den Gewichten des Ausgabevokabulars richtet sich jede Ziffer von 1 bis 9 an einer eigenen Dimension aus. Dieselbe reagiert auf `6`, `６` und `六百` (sechshundert).
 
-**Prüfung:** Ich habe alle 2,048 Dimensionen mit einer Zufallskontrolle verglichen. 774 stechen für bestimmte Token heraus.
+**Prüfung:** Ich habe alle 2,048 Dimensionen mit einer Zufallskontrolle verglichen. 774 stechen für bestimmte Token heraus. Das ist aus den Gewichten gelesen; ob das Modell diese Dimensionen nutzt, um Ziffern zu schreiben, wurde nicht getestet.
 
-## Die Regeln hinter jeder Zahl
+## Die Regeln hinter den kausalen Aussagen
 
 1. **Mit dem Zufall vergleichen.** Von mir gewählte Teile müssen zufällig gezogene Teile schlagen.
-2. **Entfernen und nachsehen.** Ein Teil zählt nur dann als Ursache, wenn sein Entfernen die Antwort ändert.
+2. **Entfernen und nachsehen.** Ein Teil zählt nur dann als Ursache, wenn sein Entfernen die Antwort oder ihre Margin ändert.
 3. **An Neuem testen.** Die 24 Prompts, die über die 8 Module geurteilt haben, wurden nicht zum Entwickeln der Methode benutzt.
-4. **Veröffentlichen.** Die Ergebnistabellen sind hier, und die Engine, die den Vergleich durchgeführt hat, ist öffentlich.
+4. **Veröffentlichen.** Die Ergebnistabellen sind hier (aggregiert; nicht jedes Ergebnis pro Prompt ist veröffentlicht), und die Engine, die den Vergleich durchgeführt hat, ist öffentlich.
 
 ## Das Kleingedruckte
 
 - „Dieselben Bits“ wurde auf 24 Token geprüft. Der Attention-Indexer startet erst bei 2,052, deshalb wurde dieses Stück auf kleinen Testmodellen verglichen.
-- Die 85.5% sind gemessen, während das Modell den korrekten Text liest. Beim freien Schreiben erreichten diese 16 Heads allein 15 von 36; alle Heads zusammen erreichten 36 von 36.
-- All das gilt für die `Q8_0`-GGUF-Datei.
+- Die 85.5% sind gemessen, während das Modell den korrekten Text liest. Beim freien Schreiben erreichten diese 16 Heads allein 15 von 36; alle Heads außer diesen 16 erreichten 34 von 36; alle Heads zusammen erreichten 36 von 36.
+- Der Test mit 8 Modulen deckt Module ab, die auf das letzte Token wirken. Das Entfernen von 8 Modulen, die auf frühere Token wirken, schlug die Zufallsziehungen nicht.
+- All das gilt für die `Q8_0`-GGUF-Datei. `Q8_0` benennt die Variante: Von ihren 882 Tensoren sind 424 Q8_0, 324 F32, 133 BF16 und 1 IQ4_NL.
 
-**Noch offen:** wofür jeder der 4 Streams da ist, warum `ple_key` so kritisch ist, und der vollständige Weg eines Fakts von der Frage zur Antwort. Die Berechnung ist nachgebaut und auf den oben aufgeführten Pfaden geprüft. Die Bedeutung jedes Teils ist es nicht, weder bei diesem noch bei irgendeinem anderen großen Modell.
+**Noch offen:** wofür jeder der 4 Streams da ist, warum `ple_key` so kritisch ist, und der vollständige Weg eines Fakts von der Frage zur Antwort. Die Berechnung ist nachgebaut und auf den oben aufgeführten Pfaden geprüft. Die Bedeutung jedes Teils ist es nicht.
 
 ## Was drin ist
 
