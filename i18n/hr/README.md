@@ -12,6 +12,8 @@
 | **11,593** | katalogiziranih internih modula |
 | **63,326,236** | uspoređenih izračunatih vrijednosti, **0 različitih** |
 
+**[Qwen4: rastavljeni prikaz](https://aero-by-ai.github.io/qwen4-reversed/i18n/hr/)**: Rastavljeni prikaz modela Qwen4-35B-A3B: toranj od 40 slojeva, jedan rastavljen sloj, kartica svakog modula s jednadžbama i tenzorima, brojevi po sloju i 223 izmjerene činjenice.
+
 ## Što sam pronašao i kako sam to provjerio
 
 ### 1. Cijeli je izračun rekonstruiran, bit po bit
