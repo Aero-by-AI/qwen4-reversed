@@ -79,6 +79,36 @@
 | [lens](../../lens), [embeddings](../../embeddings) | кога отговорът става четим и къде живеят token-ите |
 | [attribution](../../attribution), [numerics](../../numerics) | кой тласка отговора и как се разпространяват грешките |
 
+## Подкрепете проекта
+
+Помогнете ми да подобря лабораторията, експериментите и тези инструменти. Всяко дарение отива за оборудване, RAM и сметката за ток.
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**Bitcoin (BTC), само през мрежата Bitcoin:**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+Изпращайте повече от 0.000005 BTC: по-малки суми може да не бъдат зачислени.
+
+**USDT, само през BNB Smart Chain (BEP20):**
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+Изпращайте повече от 0.01 USDT: по-малки суми може да не бъдат зачислени.
+
+**USDT, само през Tron (TRC20):**
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+Изпращайте повече от 0.01 USDT: по-малки суми може да не бъдат зачислени.
+
 ## Лиценз
 
 MIT за тази работа. Файловете, копирани от Qwen4 (tokenizer, chat template, метаданни и оригинални тегла), запазват своя лиценз Apache-2.0: виж [NOTICE](../../NOTICE).

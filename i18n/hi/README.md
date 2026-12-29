@@ -79,6 +79,36 @@ layer 0 के मानों का आखिरी bit खिसकाओ, �
 | [lens](../../lens), [embeddings](../../embeddings) | जवाब कब पढ़ने लायक बनता है, और tokens कहाँ रहते हैं |
 | [attribution](../../attribution), [numerics](../../numerics) | जवाब को कौन धकेलता है, और errors कैसे फैलती हैं |
 
+## इस प्रोजेक्ट को support करें
+
+मेरी lab, मेरे experiments और इन tools को बेहतर बनाने में मेरी मदद कीजिए। हर donation उपकरण, RAM और बिजली के बिल में जाता है।
+
+[![PayPal से donate करें](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**Bitcoin (BTC), सिर्फ़ Bitcoin network:**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+0.000005 BTC से ज़्यादा भेजें: इससे छोटी रकम शायद credit न हो।
+
+**USDT, सिर्फ़ BNB Smart Chain (BEP20):**
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+0.01 USDT से ज़्यादा भेजें: इससे छोटी रकम शायद credit न हो।
+
+**USDT, सिर्फ़ Tron (TRC20):**
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+0.01 USDT से ज़्यादा भेजें: इससे छोटी रकम शायद credit न हो।
+
 ## लाइसेंस
 
 इस काम के लिए MIT। Qwen4 से कॉपी की गई फ़ाइलें (tokenizer, chat template, metadata और मूल weights) अपना Apache-2.0 लाइसेंस बनाए रखती हैं: [NOTICE](../../NOTICE) देखें।

@@ -79,6 +79,36 @@ Svaka znamenka od 1 do 9 ima vlastitu dimenziju u izlaznom vokabularu. Ista se o
 | [lens](../../lens), [embeddings](../../embeddings) | kada odgovor postaje čitljiv i gdje se nalaze tokeni |
 | [attribution](../../attribution), [numerics](../../numerics) | tko gura odgovor i kako se šire pogreške |
 
+## Podržite ovaj projekt
+
+Pomozite mi da poboljšam svoj laboratorij, svoje eksperimente i ove alate. Svaka donacija ide za opremu, RAM i račun za struju.
+
+[![Donirajte putem PayPala](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**Bitcoin (BTC), samo mreža Bitcoin:**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+Pošaljite više od 0.000005 BTC: manji iznosi možda neće biti pripisani.
+
+**USDT, samo BNB Smart Chain (BEP20):**
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+Pošaljite više od 0.01 USDT: manji iznosi možda neće biti pripisani.
+
+**USDT, samo Tron (TRC20):**
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+Pošaljite više od 0.01 USDT: manji iznosi možda neće biti pripisani.
+
 ## Licenca
 
 MIT za ovaj rad. Datoteke kopirane iz Qwen4 (tokenizer, chat template, metapodaci i izvorne težine) zadržavaju svoju licencu Apache-2.0: vidi [NOTICE](../../NOTICE).

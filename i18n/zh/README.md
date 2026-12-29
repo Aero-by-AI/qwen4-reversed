@@ -79,6 +79,36 @@
 | [lens](../../lens), [embeddings](../../embeddings) | 答案何时变得可读，以及 token 位于何处 |
 | [attribution](../../attribution), [numerics](../../numerics) | 谁在推动答案，误差如何扩散 |
 
+## 支持这个项目
+
+请帮助我改进我的实验室、实验和这些工具。每一笔捐款都会用于设备、内存和电费。
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**比特币（BTC），仅限 Bitcoin 网络：**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+请发送超过 0.000005 BTC：更小的金额可能不会到账。
+
+**USDT，仅限 BNB Smart Chain（BEP20）：**
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+请发送超过 0.01 USDT：更小的金额可能不会到账。
+
+**USDT，仅限 Tron（TRC20）：**
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+请发送超过 0.01 USDT：更小的金额可能不会到账。
+
 ## 许可证
 
 本项目采用 MIT 许可证。从 Qwen4 复制的文件（tokenizer、chat template、元数据和原始权重）保留其 Apache-2.0 许可证：见 [NOTICE](../../NOTICE)。

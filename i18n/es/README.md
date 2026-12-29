@@ -79,6 +79,36 @@ Cada dígito del 1 al 9 tiene una dimensión propia en el vocabulario de salida.
 | [lens](../../lens), [embeddings](../../embeddings) | cuándo se puede leer la respuesta y dónde viven los tokens |
 | [attribution](../../attribution), [numerics](../../numerics) | quién empuja la respuesta y cómo se propagan los errores |
 
+## Apoya este proyecto
+
+Ayúdame a mejorar mi laboratorio, mis experimentos y estas herramientas. Cada donación se destina a equipos, RAM y la factura de la luz.
+
+[![Donar con PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**Bitcoin (BTC), solo por la red Bitcoin:**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+Envía más de 0.000005 BTC: es posible que las cantidades menores no se acrediten.
+
+**USDT, solo por BNB Smart Chain (BEP20):**
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+Envía más de 0.01 USDT: es posible que las cantidades menores no se acrediten.
+
+**USDT, solo por Tron (TRC20):**
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+Envía más de 0.01 USDT: es posible que las cantidades menores no se acrediten.
+
 ## Licencia
 
 MIT para este trabajo. Los archivos copiados de Qwen4 (tokenizer, chat template, metadatos y pesos originales) conservan su licencia Apache-2.0: ver [NOTICE](../../NOTICE).

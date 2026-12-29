@@ -81,6 +81,51 @@
 | [lens](../../lens), [embeddings](../../embeddings) | متى تصبح الإجابة مقروءة، وأين تقع tokens |
 | [attribution](../../attribution), [numerics](../../numerics) | من يدفع الإجابة، وكيف تنتشر الأخطاء |
 
+## ادعم هذا المشروع
+
+ساعدني على تحسين مختبري وتجاربي وهذه الأدوات. يذهب كل تبرّع إلى المعدات وذاكرة RAM وفاتورة الكهرباء.
+
+[![تبرّع عبر PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**عملة Bitcoin (BTC)، عبر شبكة Bitcoin فقط:**
+
+<div dir="ltr">
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+</div>
+
+
+أرسل أكثر من 0.000005 BTC: قد لا تُقيَّد المبالغ الأصغر.
+
+**عملة USDT، عبر BNB Smart Chain (BEP20) فقط:**
+
+<div dir="ltr">
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+</div>
+
+
+أرسل أكثر من 0.01 USDT: قد لا تُقيَّد المبالغ الأصغر.
+
+**عملة USDT، عبر Tron (TRC20) فقط:**
+
+<div dir="ltr">
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+</div>
+
+
+أرسل أكثر من 0.01 USDT: قد لا تُقيَّد المبالغ الأصغر.
+
 ## الترخيص
 
 رخصة MIT لهذا العمل. الملفات المنسوخة من Qwen4 (tokenizer وchat template والبيانات الوصفية والأوزان الأصلية) تحتفظ برخصتها Apache-2.0: انظر [NOTICE](../../NOTICE).

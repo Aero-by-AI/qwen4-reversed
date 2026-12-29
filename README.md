@@ -79,6 +79,36 @@ Each digit from 1 to 9 has a dimension of its own in the output vocabulary. The 
 | [lens](lens), [embeddings](embeddings) | when the answer becomes readable, and where tokens live |
 | [attribution](attribution), [numerics](numerics) | who pushes the answer, and how errors spread |
 
+## Support this project
+
+Help me improve my lab, my experiments and these tools. Every donation goes to equipment, RAM and the electricity bill.
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**Bitcoin (BTC), Bitcoin network only:**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+Send more than 0.000005 BTC: smaller amounts may not be credited.
+
+**USDT, BNB Smart Chain (BEP20) only:**
+
+```
+0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
+```
+
+Send more than 0.01 USDT: smaller amounts may not be credited.
+
+**USDT, Tron (TRC20) only:**
+
+```
+TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
+```
+
+Send more than 0.01 USDT: smaller amounts may not be credited.
+
 ## License
 
 MIT for this work. The files copied from Qwen4 (tokenizer, chat template, metadata and original weights) keep their Apache-2.0 license: see [NOTICE](NOTICE).
