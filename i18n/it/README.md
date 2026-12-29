@@ -4,7 +4,7 @@
 
 # Qwen4 Reversed
 
-**Ho aperto Qwen4-35B-A3B dal primo token all'ultimo logit.** Ogni tensore ha un compito noto, ogni operazione è scritta, e i calcoli ricostruiti danno gli stessi bit di un engine che eseguiva già il modello.
+**Ho aperto Qwen4-35B-A3B dal primo token all'ultimo logit.** Ogni tensore ha un ruolo computazionale noto, le equazioni del forward pass sono scritte, e sui token confrontati i calcoli ricostruiti danno gli stessi bit di un engine che eseguiva già il modello.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | **11,593** | moduli interni catalogati |
 | **63,326,236** | valori calcolati confrontati, **0 diversi** |
 
-**[Vista esplosa di Qwen4](https://aero-by-ai.github.io/qwen4-reversed/i18n/it/)**: Vista esplosa di Qwen4-35B-A3B: la torre dei 40 layer, un layer smontato, la scheda di ogni modulo con equazioni e tensori, i numeri per layer e 223 fatti misurati.
+**[Vista esplosa di Qwen4](https://aero-by-ai.github.io/qwen4-reversed/i18n/it/)**: Vista esplosa di Qwen4-35B-A3B: la torre dei 40 layer, un layer smontato, la scheda di ogni modulo con equazioni e tensori, i numeri per layer e 223 risultati: misurati, validati, falliti e ancora aperti.
 
 ## Cosa ho trovato e come l'ho verificato
 
@@ -44,7 +44,7 @@ Su 160 head, 16 portano la maggior parte dei fatti vecchi di una conversazione.
 ### 6. La più piccola spinta possibile cambia 1 previsione su 6
 Sposta l'ultimo bit dei valori nel layer 0 e cambia il 16% delle previsioni del token successivo.
 
-**Verifica:** ho ripetuto la spinta a dieci profondità. L'effetto si riduce layer dopo layer e arriva a zero alla fine. Con la scelta degli expert congelata, cala di circa 14 volte: è il routing degli expert ad amplificarlo.
+**Verifica:** ho ripetuto la spinta a dieci profondità (1,019 token; le ultime due su 418). L'effetto si riduce layer dopo layer e arriva a zero alla fine. Con la scelta degli expert congelata, cala di circa 14 volte: è il routing degli expert ad amplificarlo.
 
 ### 7. Le cifre hanno un posto tutto loro nel modello
 Ogni cifra da 1 a 9 ha una dimensione propria nel vocabolario di output. La stessa risponde a `6`, `６` e `六百` (seicento).
@@ -64,7 +64,7 @@ Ogni cifra da 1 a 9 ha una dimensione propria nel vocabolario di output. La stes
 - Il valore di 85.5% è misurato mentre il modello legge il testo corretto. Scrivendo liberamente, quelle 16 head da sole hanno ottenuto 15 su 36; tutte le head insieme 36 su 36.
 - Tutto questo vale per il file GGUF `Q8_0`.
 
-**Ancora aperto:** a cosa serve ciascuno dei 4 stream, perché `ple_key` è così critica, e il percorso completo di un fatto dalla domanda alla risposta. Il calcolo è risolto. Il significato di ogni parte no, né per questo né per nessun altro modello grande.
+**Ancora aperto:** a cosa serve ciascuno dei 4 stream, perché `ple_key` è così critica, e il percorso completo di un fatto dalla domanda alla risposta. Il calcolo è ricostruito e verificato sui percorsi elencati sopra. Il significato di ogni parte no, né per questo né per nessun altro modello grande.
 
 ## Cosa c'è dentro
 
