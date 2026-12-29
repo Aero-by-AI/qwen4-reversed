@@ -4,7 +4,7 @@
 
 # Qwen4 Reversed
 
-**Abri o Qwen4-35B-A3B do primeiro token ao último logit.** Cada tensor tem função conhecida, cada operação está escrita, e a conta refeita dá os mesmos bits de um motor que já rodava o modelo.
+**Abri o Qwen4-35B-A3B do primeiro token ao último logit.** Cada tensor tem papel conhecido na conta, as equações do forward pass estão escritas, e nos tokens comparados a conta refeita dá os mesmos bits de um motor que já rodava o modelo.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | **11.593** | módulos internos catalogados |
 | **63.326.236** | valores calculados comparados, **0 diferentes** |
 
-**[Qwen4 em vista explodida](https://aero-by-ai.github.io/qwen4-reversed/i18n/pt/)**: Vista explodida do Qwen4-35B-A3B: a torre de 40 camadas, uma camada desmontada, a ficha de cada peça com as equações e os tensores, os números por camada e 223 fatos medidos.
+**[Qwen4 em vista explodida](https://aero-by-ai.github.io/qwen4-reversed/i18n/pt/)**: Vista explodida do Qwen4-35B-A3B: a torre de 40 camadas, uma camada desmontada, a ficha de cada peça com as equações e os tensores, os números por camada e 223 fatos: medidos, validados, reprovados e em aberto.
 
 ## O que eu achei e como conferi
 
@@ -44,7 +44,7 @@ De 160 heads, 16 carregam a maior parte dos fatos antigos da conversa.
 ### 6. O menor empurrão possível muda 1 previsão em cada 6
 Mexa no último bit dos valores da camada 0 e 16% das previsões do próximo token mudam.
 
-**Prova:** repeti o empurrão em dez profundidades. O efeito diminui camada a camada e zera no fim. Com a escolha dos experts congelada, cai cerca de 14 vezes: quem amplifica é o roteamento.
+**Prova:** repeti o empurrão em dez profundidades (1.019 tokens; as duas últimas em 418). O efeito diminui camada a camada e zera no fim. Com a escolha dos experts congelada, cai cerca de 14 vezes: quem amplifica é o roteamento.
 
 ### 7. Os dígitos têm lugar próprio no modelo
 Cada dígito de 1 a 9 tem uma dimensão só dele no vocabulário de saída. A mesma responde a `6`, `６` e `六百` (seiscentos).
@@ -64,7 +64,7 @@ Cada dígito de 1 a 9 tem uma dimensão só dele no vocabulário de saída. A me
 - Os 85,5% são medidos com o modelo lendo o texto correto. Escrevendo livremente, só esses 16 heads acertaram 15 de 36; com todos, 36 de 36.
 - Tudo vale para o arquivo GGUF em `Q8_0`.
 
-**Ainda em aberto:** para que serve cada um dos 4 streams, por que `ple_key` é tão crítico e o caminho completo de um fato da pergunta até a resposta. A conta está resolvida. O significado de cada peça não está, nem neste nem em nenhum outro modelo grande.
+**Ainda em aberto:** para que serve cada um dos 4 streams, por que `ple_key` é tão crítico e o caminho completo de um fato da pergunta até a resposta. A conta está refeita e conferida nos caminhos listados acima. O significado de cada peça não está, nem neste nem em nenhum outro modelo grande.
 
 ## O que tem aqui
 

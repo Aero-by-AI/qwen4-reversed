@@ -116,7 +116,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **Gated DeltaNet**
 - Half-life mediano dos 960 heads: 20,8 tokens pelos pesos e 11,4 a 12,3 em texto.
 - Retenção no head mediano após 20 tokens: 21% a 24%.
-- Fração do readout vinda de 20 ou mais tokens atrás: 14% a 18%, contra 47% a 55% na sparse attention.
+- Fração do readout vinda de 20 ou mais tokens atrás: 14% a 18%, contra 47% a 55% na sparse attention, em três textos de até 99 tokens. No texto de 211 tokens das tabelas: 18% e 64%.
 - 25 heads têm λ estático abaixo de 0,01. Em 24 deles, o value head que divide o mesmo QK retém mais de 97% por token. Zerar esses pares não degradou a predição.
 - Energia do kernel da conv1d: q concentra 90% no lag 0. k e v têm 58% e 60% no lag 1.
 
@@ -127,17 +127,17 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 **MoE**
 - 10.142 dos 10.240 experts ativados em 10.500 tokens de 37 textos.
 - Overlap do top-8 entre tokens consecutivos: 43,4% (29% a 52% por camada).
-- Entre camadas adjacentes, 36% dos experts (mediana) têm router key correspondente, em outro índice. Cai com a distância: mediana zero a 24 camadas ou mais, com 258 pares isolados.
+- Entre camadas adjacentes, 36% dos experts (mediana) têm router key correspondente, quase sempre em outro índice (9 dos 3.199 pares correspondentes ficam no mesmo índice). Cai com a distância: mediana zero a 24 camadas ou mais, com 258 pares isolados.
 
 **Hyper-connections**
-- O stream 3 quase não recebe escrita do MoE entre as camadas 19 e 36 (gate médio 0,04, máximo possível 2) e volta a receber em 37 a 39 (1,26).
+- O stream 3 quase não recebe escrita do MoE entre as camadas 19 e 36 (gate médio 0,06, máximo possível 2) e volta a receber em 37 a 39 (1,20).
 
 **PLE**
 - O vetor de valor não é legível pelo unembedding: 775 posições, igual ao controle aleatório.
 - Zerar `ple_key` ou `ple_value` colapsa o modelo.
 
 **Lens e atribuição**
-- Tuned lens: o top-1 supera o da camada 0 a partir da 21, com margem clara a partir da 26. Metade do ganho está na 33.
+- Tuned lens: o top-1 fica acima do da camada 0 com 95% de confiança a partir da 21, com margem clara a partir da 26. Metade do top-1 final é alcançada na 33, e metade do ganho sobre a camada 0 na 34.
 - Direct logit attribution: 82% do efeito direto absoluto vem das camadas 31 a 39.
 - Ablar os 8 módulos de maior path attribution muda o argmax em 11 de 24 prompts. Módulos aleatórios: 2 em 120 sorteios.
 
@@ -146,7 +146,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 - O limiar de percolação de uma categoria semântica fica perto do cosseno médio intracategoria + 0,025.
 
 **Estabilidade numérica**
-- Perturbar 1 LSB numa camada dá KL de 0,26 na camada 0, 0,020 na 21 e 0 depois da 39.
+- Perturbar 1 LSB numa camada dá KL de 0,26 na camada 0, 0,020 na 21 e 0 depois da 39. As camadas 0 a 29 foram medidas em 1.019 tokens, as camadas 34 e 39 em 418.
 - O roteamento amplifica: com os experts fixados, a KL cai de 0,32 para 0,023.
 
 ## Arquivos
@@ -159,7 +159,7 @@ y = Σ w_e · expert_e(x) + σ(w_shared · x) · shared(x)
 | `tokenizer/special_tokens.tsv`, `tokenizer/chat_template.jinja` | tokens de controle e chat template |
 | `weights/moe_router_keys/` | os 40 `ffn_gate_inp` originais |
 | `weights/ssm_decay_params.gguf` | `ssm_a`, `ssm_dt` e `ssm_beta_alpha` das 30 camadas |
-| `modules/modules.jsonl` | 11.593 módulos com tensores e estatísticas de peso |
+| `modules/modules.jsonl` | 11.593 módulos com seus tensores; estatísticas de peso para 11.310 deles |
 | `tensor_roles.tsv` | função de cada tipo de tensor |
 | `ssm/head_half_life.tsv` | decay estático dos 960 heads |
 | `ssm/head_dynamics.tsv` | decay, β, retenção e idade do readout num texto de 211 tokens |
