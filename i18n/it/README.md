@@ -12,6 +12,8 @@
 | **11,593** | moduli interni catalogati |
 | **63,326,236** | valori calcolati confrontati, **0 diversi** |
 
+**[Vista esplosa di Qwen4](https://aero-by-ai.github.io/qwen4-reversed/i18n/it/)**: Vista esplosa di Qwen4-35B-A3B: la torre dei 40 layer, un layer smontato, la scheda di ogni modulo con equazioni e tensori, i numeri per layer e 223 fatti misurati.
+
 ## Cosa ho trovato e come l'ho verificato
 
 ### 1. L'intero calcolo è ricostruito, bit per bit
