@@ -12,6 +12,8 @@
 | **11,593** | internal modules catalogued |
 | **63,326,236** | computed values compared, **0 different** |
 
+**[Qwen4 exploded view](https://aero-by-ai.github.io/qwen4-reversed/)**: Exploded view of Qwen4-35B-A3B: the tower of 40 layers, one layer taken apart, the card of each module with its equations and tensors, the numbers per layer and 223 measured facts.
+
 ## What I found, and how I checked it
 
 ### 1. The whole computation is rebuilt, bit for bit
