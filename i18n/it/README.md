@@ -16,55 +16,56 @@
 
 ## Cosa ho trovato e come l'ho verificato
 
-### 1. L'intero calcolo è ricostruito, bit per bit
-Le equazioni in [QWEN4.md](QWEN4.md) coprono ogni passo, dall'embedding ai logit.
+### 1. Il forward pass è ricostruito, bit per bit dove è stato confrontato
+Le equazioni in [QWEN4.md](QWEN4.md) coprono il forward pass, dall'embedding ai logit.
 
 **Verifica:** ho scritto un engine da zero, [Demiurge](https://github.com/Aero-by-AI/demiurge), e l'ho confrontato con il codice di riferimento su CPU di gufo 0.42 sullo stesso file. 24 token veri, 63,326,236 valori, non un bit diverso.
 
-### 2. Togli 8 parti su migliaia e la risposta cambia
-So indicare i moduli che spingono il modello verso una parola.
+### 2. Togli 8 parti scelte su migliaia e la risposta cambia in 11 prompt su 24
+Il metodo indica moduli che pesano sulla parola finale più di moduli presi a caso.
 
 **Verifica:** ho rimosso gli 8 moduli che avevo indicato, in 24 prompt tenuti da parte per il test. La risposta è cambiata in 11. Rimuovendo 8 moduli a caso è cambiata in 2 tentativi su 120.
 
-### 3. 16 head di attenzione fanno la maggior parte del lavoro di memoria
-Su 160 head, 16 portano la maggior parte dei fatti vecchi di una conversazione.
+### 3. 16 head di attenzione recuperano la maggior parte dei fatti vecchi mentre il modello legge
+Su 160 head, restituire il contesto vecchio a 16 di esse recupera la maggior parte dei fatti vecchi di una conversazione, mentre il modello legge un testo dato.
 
-**Verifica:** ho nascosto il contesto vecchio a tutte le head, poi l'ho restituito solo a quelle 16. I token fattuali corretti sono passati da 42.1% a 85.5%. Il miglior gruppo casuale di 16 è arrivato a 66.9%.
+**Verifica:** ho nascosto il contesto vecchio a tutte le head, poi l'ho restituito solo a quelle 16. I token fattuali corretti sono passati da 42.1% a 85.5%. Il migliore di 3 gruppi casuali di 16, estratti negli stessi layer, è arrivato a 66.9%.
 
-### 4. La sua memoria di lavoro si dimezza in circa 12 token
-30 dei 40 layer tengono una memoria che decade. I fatti vecchi sopravvivono attraverso gli altri 10.
+### 4. Nella head mediana, la memoria di lavoro si dimezza in circa 12 token
+30 dei 40 layer tengono una memoria che decade. Nel readout misurato, i token più vecchi arrivano soprattutto attraverso l'attenzione degli altri 10.
 
-**Verifica:** ho letto dai pesi il decadimento di tutte le 960 head di memoria (mediana 20.8 token), poi l'ho misurato su testo reale (da 11.4 a 12.3). Il testo accelera l'oblio.
+**Verifica:** ho letto dai pesi il decadimento di tutte le 960 head di memoria (mediana 20.8 token), poi l'ho misurato su quattro testi reali da 77 a 211 token (da 10.8 a 12.3). Sul testo, l'oblio è più veloce di quanto dicano i soli pesi.
 
-### 5. Una sola matrice può spegnere l'intero modello
-`ple_key` appartiene a una tabella di lookup usata in un solo layer.
+### 5. Azzerare una sola matrice toglie tutte le risposte giuste
+`ple_key` è la key projection del PLE, una tabella di lookup usata in un solo layer.
 
-**Verifica:** l'ho azzerata. Le risposte corrette sono passate da 96 su 176 a 0 su 176.
+**Verifica:** l'ho azzerata. Le risposte corrette sono passate da 96 su 176 a 0 su 176. Azzerare `ple_value`, la proiezione accanto, ne ha lasciate 16.
 
-### 6. La più piccola spinta possibile cambia 1 previsione su 6
-Sposta l'ultimo bit dei valori nel layer 0 e cambia il 16% delle previsioni del token successivo.
+### 6. Una spinta sull'ultimo bit nel layer 0 cambia 1 previsione su 6
+Sposta l'ultimo bit dei valori nel layer 0 e cambia il 16% delle previsioni del token successivo, su una sequenza di 1,019 token.
 
-**Verifica:** ho ripetuto la spinta a dieci profondità (1,019 token; le ultime due su 418). L'effetto si riduce layer dopo layer e arriva a zero alla fine. Con la scelta degli expert congelata, cala di circa 14 volte: è il routing degli expert ad amplificarlo.
+**Verifica:** ho ripetuto la spinta a dieci profondità (1,019 token; le ultime due su 418). L'effetto si riduce con la profondità ed è registrato come zero all'ultimo layer. Con la scelta degli expert congelata, in quella run cala di circa 14 volte: la maggior parte dell'amplificazione viene dal routing degli expert.
 
-### 7. Le cifre hanno un posto tutto loro nel modello
-Ogni cifra da 1 a 9 ha una dimensione propria nel vocabolario di output. La stessa risponde a `6`, `６` e `六百` (seicento).
+### 7. Le cifre si allineano con dimensioni proprie nella tabella di output
+Nei pesi del vocabolario di output, ogni cifra da 1 a 9 si allinea con una dimensione propria. La stessa risponde a `6`, `６` e `六百` (seicento).
 
-**Verifica:** ho confrontato tutte le 2,048 dimensioni con un controllo casuale. 774 spiccano per token specifici.
+**Verifica:** ho confrontato tutte le 2,048 dimensioni con un controllo casuale. 774 spiccano per token specifici. Questo è letto dai pesi; se il modello usi quelle dimensioni per scrivere cifre non è stato testato.
 
-## Le regole dietro ogni numero
+## Le regole dietro le affermazioni causali
 
 1. **Confronta con il caso.** Le parti scelte da me devono battere parti prese a caso.
-2. **Toglila e guarda.** Una parte conta come causa solo se toglierla cambia la risposta.
+2. **Toglila e guarda.** Una parte conta come causa solo se toglierla cambia la risposta o il suo margine.
 3. **Prova su qualcosa di nuovo.** I 24 prompt che hanno giudicato gli 8 moduli non sono stati usati per costruire il metodo.
-4. **Pubblica.** Le tabelle dei risultati sono qui, e l'engine che ha fatto il confronto è pubblico.
+4. **Pubblica.** Le tabelle dei risultati sono qui (aggregate; non tutti i risultati per singolo prompt sono pubblicati), e l'engine che ha fatto il confronto è pubblico.
 
 ## Le note in piccolo
 
 - "Stessi bit" è stato verificato su 24 token. L'indexer dell'attenzione parte solo da 2,052, quindi quel pezzo è stato confrontato su piccoli modelli di prova.
-- Il valore di 85.5% è misurato mentre il modello legge il testo corretto. Scrivendo liberamente, quelle 16 head da sole hanno ottenuto 15 su 36; tutte le head insieme 36 su 36.
-- Tutto questo vale per il file GGUF `Q8_0`.
+- Il valore di 85.5% è misurato mentre il modello legge il testo corretto. Scrivendo liberamente, quelle 16 head da sole hanno ottenuto 15 su 36; tutte le head tranne quelle 16 hanno ottenuto 34 su 36; tutte le head insieme 36 su 36.
+- Il test degli 8 moduli copre i moduli che agiscono sull'ultimo token. Rimuovere 8 moduli che agiscono sui token precedenti non ha battuto le estrazioni casuali.
+- Tutto questo vale per il file GGUF `Q8_0`. `Q8_0` dà il nome alla variante: dei suoi 882 tensori, 424 sono Q8_0, 324 F32, 133 BF16 e 1 IQ4_NL.
 
-**Ancora aperto:** a cosa serve ciascuno dei 4 stream, perché `ple_key` è così critica, e il percorso completo di un fatto dalla domanda alla risposta. Il calcolo è ricostruito e verificato sui percorsi elencati sopra. Il significato di ogni parte no, né per questo né per nessun altro modello grande.
+**Ancora aperto:** a cosa serve ciascuno dei 4 stream, perché `ple_key` è così critica, e il percorso completo di un fatto dalla domanda alla risposta. Il calcolo è ricostruito e verificato sui percorsi elencati sopra. Il significato di ogni parte no.
 
 ## Cosa c'è dentro
 
