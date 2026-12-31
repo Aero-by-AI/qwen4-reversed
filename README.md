@@ -72,6 +72,7 @@ In the weights of the output vocabulary, each digit from 1 to 9 lines up with a 
 | Folder | Content |
 |---|---|
 | [QWEN4.md](QWEN4.md) | the full architecture, equations and measurements |
+| [TUTORIAL.md](TUTORIAL.md) | pull the router keys and read them, step by step |
 | [config](config), [tokenizer](tokenizer) | settings, all 882 tensors, vocabulary, chat template |
 | [modules](modules) | the 11,593 modules and the job of each tensor type |
 | [weights](weights) | original router keys and decay parameters |
