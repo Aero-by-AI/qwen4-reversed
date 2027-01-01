@@ -59,6 +59,36 @@ In den Gewichten des Ausgabevokabulars richtet sich jede Ziffer von 1 bis 9 an e
 
 **Prüfung:** Ich habe alle 2,048 Dimensionen mit einer Zufallskontrolle verglichen. 774 stechen für bestimmte Token heraus. Das ist aus den Gewichten gelesen; ob das Modell diese Dimensionen nutzt, um Ziffern zu schreiben, wurde nicht getestet.
 
+### 8. Eine Zahl, die das Modell berechnet, aber nie geschrieben hat, trägt die nächste Rechnung
+Man nimmt das Ergebnis aus dem Zustand in Layer 36, ersetzt es durch den ähnlichsten von 27 bekannten Zahlenvektoren, setzt es in Layer 14 wieder ein, und das Modell benutzt es im nächsten Schritt.
+
+**Prüfung:** zwei Schritte hintereinander, ohne dass dazwischen etwas geschrieben wird, an 36 neuen Aufgaben: 25 richtig, 13 ohne den Ersatz, 0 bei übersprungenem zweitem Schritt. Jeden Schritt habe ich aufgebaut; das Modell verkettet sie nicht von selbst. Einen späten Zustand in einen früheren Layer zu setzen ist bereits als [Back-Patching](https://arxiv.org/abs/2406.12775) bekannt.
+
+### 9. Das Ergebnis einer kleinen Summe schreiben die Experts der Layer 31 bis 33
+Es geschieht auf einem einzigen Token: dem Zeilenumbruch direkt nach `assistant`. Subtraktion und das Zählen von Monaten nutzen dieselbe Stelle.
+
+**Prüfung:** Auf diesem Token habe ich 68-mal zwischen zwei Summen vertauscht, was die Experts der Layer 32 und 33 schreiben. Die Wahrscheinlichkeit wechselte in 79% der Fälle zum Ergebnis der anderen Summe, gegenüber 7% mit einer zufälligen Richtung, und in 37% schrieb das Modell dieses andere Ergebnis. Das Vertauschen des rekurrenten Gedächtnisses derselben Layer ergab 10%. Ein späterer Test mit kleineren Zahlen zeigte, dass Layer 31 schon einen Teil der Arbeit leistet.
+
+### 10. Allein mit dem rekurrenten Zustand eines früheren Laufs kehrt ein neuer Text zum selben Thema zurück
+Der neue Text beginnt am Start-Token mit dem Gated-DeltaNet- und Faltungszustand eines früheren Laufs: kein Text, kein Attention-Cache, kein N-Gramm-Zugriff.
+
+**Prüfung:** Drei blinde Leser, und zwar Sprachmodelle, ordneten 15 neue Texte den Läufen zu, aus denen sie stammen. 12 waren richtig; Zufall wären 5. Die längste kopierte Passage hatte 9 Wörter. Der Zustand hält auch fest: 7 von 15 blieben in einer Schleife oder Liste hängen, gegenüber 3 von 16 ohne ihn. Nur ein Durchgang.
+
+### 11. Heads, die sofort vergessen, haben einen Zwilling, der sich erinnert
+In einem rekurrenten Layer teilen sich die Heads h und h+16 dieselbe Query und denselben Key. 25 der 960 Heads behalten pro Token weniger als 1%, und in 24 dieser Paare behält der Zwilling mehr als 97%.
+
+**Prüfung:** Zufällig im selben Layer gezogene Zwillinge ergeben im Mittel 12.8 und höchstens 20, bei 4,000 Ziehungen. Das ist der feste Teil des Abklingens, aus den Gewichten gelesen. Das Entfernen der Paare am letzten Token von 24 Texten verschlechterte die Antworten nicht; wozu sie dienen, ist also unbekannt.
+
+### 12. Ein binär geschriebenes Wort wird zwischen Layer 12 und 14 zu seiner Bedeutung
+Ich habe englische Wörter nur in Bits geschrieben. Beim letzten Bit liegt der Zustand am nächsten an der portugiesischen Übersetzung des Wortes.
+
+**Prüfung:** Das gilt für 10% von 48 Wörtern in Layer 12, 23% in Layer 13 und 50% in Layer 14. Mit vertauschter Buchstabenfolge sind es 15% in Layer 14; Zufall wären 2%. Das liest den Zustand und zeigt nicht, dass das Modell ihn benutzt.
+
+### 13. Ein Text, der das Gedächtnis eines anderen hört, hört auf, ihn zu wiederholen
+Zwei Listen werden nebeneinander geschrieben. Am Anfang jedes Wortes lesen die Heads der einen auch das rekurrente Gedächtnis der anderen.
+
+**Prüfung:** 24 neue Listen. Einträge, die die andere Liste schon genannt hatte: 15 von 136 ohne Hören, 3 von 132 mit Hören, 15 von 134 mit vertauschten Heads und ähnlich starkem Stoß. Der erste Durchgang verfehlte meine vorab gesetzte Grenze um ein fehlgebildetes Wort; dies ist die Wiederholung nach zwei Korrekturen. Getestet wurden nur Listen, und oft nennen beide denselben Eintrag im selben Moment.
+
 ## Die Regeln hinter den kausalen Aussagen
 
 1. **Mit dem Zufall vergleichen.** Von mir gewählte Teile müssen zufällig gezogene Teile schlagen.
@@ -72,6 +102,7 @@ In den Gewichten des Ausgabevokabulars richtet sich jede Ziffer von 1 bis 9 an e
 - Die 85.5% sind gemessen, während das Modell den korrekten Text liest. Beim freien Schreiben erreichten diese 16 Heads allein 15 von 36; alle Heads außer diesen 16 erreichten 34 von 36; alle Heads zusammen erreichten 36 von 36.
 - Der Test mit 8 Modulen deckt Module ab, die auf das letzte Token wirken. Das Entfernen von 8 Modulen, die auf frühere Token wirken, schlug die Zufallsziehungen nicht.
 - All das gilt für die `Q8_0`-GGUF-Datei. `Q8_0` benennt die Variante: Von ihren 882 Tensoren sind 424 Q8_0, 324 F32, 133 BF16 und 1 IQ4_NL.
+- Die Funde 8 bis 13 beruhen auf kleinen Stichproben, meist mit ausgeschaltetem Reasoning, und ihre Ergebnistabellen sind noch nicht in diesem Repository. Ich habe gesucht und diese sechs Ergebnisse nirgends sonst veröffentlicht gefunden; das beweist nicht, dass niemand sie hat.
 
 **Noch offen:** wofür jeder der 4 Streams da ist, warum `ple_key` so kritisch ist, und der vollständige Weg eines Fakts von der Frage zur Antwort. Die Berechnung ist nachgebaut und auf den oben aufgeführten Pfaden geprüft. Die Bedeutung jedes Teils ist es nicht.
 
