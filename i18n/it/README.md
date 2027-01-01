@@ -59,6 +59,36 @@ Nei pesi del vocabolario di output, ogni cifra da 1 a 9 si allinea con una dimen
 
 **Verifica:** ho confrontato tutte le 2,048 dimensioni con un controllo casuale. 774 spiccano per token specifici. Questo è letto dai pesi; se il modello usi quelle dimensioni per scrivere cifre non è stato testato.
 
+### 8. Un numero che il modello ha calcolato ma mai scritto serve al calcolo successivo
+Prendi il risultato dallo stato al layer 36, sostituiscilo con il più simile fra 27 vettori di numeri noti, rimettilo al layer 14 e il modello lo usa nel passo successivo.
+
+**Verifica:** due passi di fila senza scrivere nulla in mezzo, su 36 problemi nuovi: 25 giusti, 13 senza la sostituzione, 0 saltando il secondo passo. Ho preparato io ogni passo; il modello non li concatena da solo. Portare uno stato da un layer tardo a uno precedente è già noto come [back-patching](https://arxiv.org/abs/2406.12775).
+
+### 9. Il risultato di una piccola somma è scritto dagli expert dei layer da 31 a 33
+Succede su un solo token: l'a capo subito dopo `assistant`. La sottrazione e il conteggio dei mesi usano lo stesso punto.
+
+**Verifica:** su quel token ho scambiato fra due somme ciò che scrivono gli expert dei layer 32 e 33, 68 volte. La probabilità è passata al risultato dell'altra somma nel 79% dei casi, contro il 7% con una direzione casuale, e il modello ha scritto quell'altro risultato nel 37%. Scambiare la memoria ricorrente degli stessi layer ha dato il 10%. Un test successivo con numeri più piccoli ha mostrato che il layer 31 fa già parte del lavoro.
+
+### 10. Con il solo stato ricorrente di una run precedente, un testo nuovo torna allo stesso argomento
+Il testo nuovo comincia dal token iniziale con lo stato Gated DeltaNet e della convoluzione di una run precedente: niente testo, niente cache dell'attenzione, niente lettura degli n-gram.
+
+**Verifica:** tre lettori alla cieca, che erano modelli linguistici, hanno abbinato 15 testi nuovi alle run da cui venivano. Ne hanno indovinati 12; il caso è 5. Il passaggio copiato più lungo aveva 9 parole. Lo stato trattiene anche: 7 su 15 sono rimasti bloccati in un ciclo o in una lista, contro 3 su 16 senza. Un solo giro.
+
+### 11. Le head che dimenticano subito hanno una gemella che ricorda
+In un layer ricorrente, le head h e h+16 condividono la stessa query e la stessa key. 25 delle 960 head conservano meno dell'1% a ogni token, e in 24 di queste coppie la gemella conserva più del 97%.
+
+**Verifica:** gemelle estratte a caso nello stesso layer danno 12.8 in media e 20 al massimo, in 4,000 estrazioni. È la parte fissa del decadimento, letta dai pesi. Togliere le coppie sull'ultimo token di 24 testi non ha peggiorato le risposte, quindi non si sa a cosa servano.
+
+### 12. Una parola scritta in binario diventa il suo significato fra i layer 12 e 14
+Ho scritto parole inglesi solo in bit. All'ultimo bit, lo stato è più vicino alla traduzione portoghese della parola.
+
+**Verifica:** succede per il 10% di 48 parole al layer 12, il 23% al layer 13 e il 50% al layer 14. Con le lettere fuori ordine è il 15% al layer 14; il caso è 2%. Questo legge lo stato e non dimostra che il modello lo usi.
+
+### 13. Un testo che ascolta la memoria di un altro smette di ripeterlo
+Due liste vengono scritte fianco a fianco. All'inizio di ogni parola, le head di una leggono anche la memoria ricorrente dell'altra.
+
+**Verifica:** 24 liste nuove. Voci che l'altra lista aveva già detto: 15 su 136 senza ascoltare, 3 su 132 ascoltando, 15 su 134 con le head mescolate e una spinta simile. Il primo giro ha mancato per una parola malformata il limite che avevo fissato; questa è la ripetizione dopo due correzioni. Sono state provate solo liste, e spesso le due dicono la stessa voce nello stesso momento.
+
 ## Le regole dietro le affermazioni causali
 
 1. **Confronta con il caso.** Le parti scelte da me devono battere parti prese a caso.
@@ -72,6 +102,7 @@ Nei pesi del vocabolario di output, ogni cifra da 1 a 9 si allinea con una dimen
 - Il valore di 85.5% è misurato mentre il modello legge il testo corretto. Scrivendo liberamente, quelle 16 head da sole hanno ottenuto 15 su 36; tutte le head tranne quelle 16 hanno ottenuto 34 su 36; tutte le head insieme 36 su 36.
 - Il test degli 8 moduli copre i moduli che agiscono sull'ultimo token. Rimuovere 8 moduli che agiscono sui token precedenti non ha battuto le estrazioni casuali.
 - Tutto questo vale per il file GGUF `Q8_0`. `Q8_0` dà il nome alla variante: dei suoi 882 tensori, 424 sono Q8_0, 324 F32, 133 BF16 e 1 IQ4_NL.
+- I risultati da 8 a 13 vengono da campioni piccoli, quasi sempre con il ragionamento spento, e le loro tabelle non sono ancora in questo repository. Ho cercato e non ho trovato questi sei risultati pubblicati altrove; questo non prova che nessuno li abbia.
 
 **Ancora aperto:** a cosa serve ciascuno dei 4 stream, perché `ple_key` è così critica, e il percorso completo di un fatto dalla domanda alla risposta. Il calcolo è ricostruito e verificato sui percorsi elencati sopra. Il significato di ogni parte no.
 
