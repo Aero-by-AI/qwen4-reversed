@@ -59,6 +59,36 @@ En los pesos del vocabulario de salida, cada dígito del 1 al 9 se alinea con un
 
 **Comprobación:** comparé las 2,048 dimensiones con un control aleatorio. 774 destacan para tokens concretos. Esto se lee de los pesos; no se probó si el modelo usa esas dimensiones para escribir dígitos.
 
+### 8. Un número que el modelo calculó pero nunca escribió sirve para el cálculo siguiente
+Toma el resultado del estado en la capa 36, cámbialo por el más parecido de 27 vectores de números conocidos, devuélvelo en la capa 14 y el modelo lo usa en el paso siguiente.
+
+**Comprobación:** dos pasos seguidos sin escribir nada en medio, en 36 problemas nuevos: 25 correctos, 13 sin el cambio, 0 al saltar el segundo paso. Yo preparé cada paso; el modelo no los encadena solo. Llevar un estado de una capa tardía a una anterior ya se conoce como [back-patching](https://arxiv.org/abs/2406.12775).
+
+### 9. El resultado de una suma pequeña lo escriben los experts de las capas 31 a 33
+Ocurre en un solo token: el salto de línea justo después de `assistant`. La resta y el conteo de meses usan el mismo lugar.
+
+**Comprobación:** en ese token intercambié lo que escriben los experts de las capas 32 y 33 entre dos sumas, 68 veces. La probabilidad pasó al resultado de la otra suma en el 79% de los casos, frente al 7% con una dirección aleatoria, y el modelo escribió ese otro resultado en el 37%. Intercambiar la memoria recurrente de las mismas capas dio 10%. Una prueba posterior con números más pequeños mostró que la capa 31 ya hace parte del trabajo.
+
+### 10. Solo con el estado recurrente de una ejecución anterior, un texto nuevo vuelve al mismo tema
+El texto nuevo empieza en el token inicial con el estado de Gated DeltaNet y de la convolución de una ejecución anterior: sin texto, sin caché de atención y sin consulta de n-gram.
+
+**Comprobación:** tres lectores ciegos, que eran modelos de lenguaje, emparejaron 15 textos nuevos con las ejecuciones de las que venían. Acertaron 12; el azar es 5. El pasaje copiado más largo tuvo 9 palabras. El estado también atrapa: 7 de 15 se quedaron en un bucle o una lista, frente a 3 de 16 sin él. Una sola ronda.
+
+### 11. Las heads que olvidan al instante tienen una gemela que recuerda
+En una capa recurrente, las heads h y h+16 comparten la misma query y la misma key. 25 de las 960 heads conservan menos del 1% en cada token, y en 24 de esos pares la gemela conserva más del 97%.
+
+**Comprobación:** gemelas sorteadas en la misma capa dan 12.8 de media y 20 como máximo, en 4,000 sorteos. Es la parte fija del decaimiento, leída de los pesos. Quitar los pares en el último token de 24 textos no empeoró las respuestas, así que no se sabe para qué sirven.
+
+### 12. Una palabra escrita en binario se convierte en su significado entre las capas 12 y 14
+Escribí palabras en inglés solo en bits. En el último bit, el estado queda más cerca de la traducción de la palabra al portugués.
+
+**Comprobación:** ocurre en el 10% de 48 palabras en la capa 12, el 23% en la 13 y el 50% en la 14. Con las letras desordenadas es el 15% en la capa 14; el azar es 2%. Esto lee el estado y no demuestra que el modelo lo use.
+
+### 13. Un texto que oye la memoria de otro deja de repetirlo
+Dos listas se escriben lado a lado. Al comienzo de cada palabra, las heads de una leen también la memoria recurrente de la otra.
+
+**Comprobación:** 24 listas nuevas. Elementos que la otra lista ya había dicho: 15 de 136 sin oír, 3 de 132 oyendo, 15 de 134 con las heads barajadas y un empuje parecido. La primera ronda no cumplió, por una palabra mal formada, el límite que yo había fijado; esta es la repetición tras dos arreglos. Solo se probaron listas, y a menudo las dos dicen el mismo elemento al mismo tiempo.
+
 ## Las reglas detrás de las afirmaciones causales
 
 1. **Comparar con el azar.** Las piezas que elegí tienen que superar a piezas tomadas al azar.
@@ -72,6 +102,7 @@ En los pesos del vocabulario de salida, cada dígito del 1 al 9 se alinea con un
 - El 85.5% se mide mientras el modelo lee el texto correcto. Escribiendo libremente, esas 16 heads solas acertaron 15 de 36; todas las heads menos esas 16 acertaron 34 de 36; todas las heads juntas acertaron 36 de 36.
 - La prueba de los 8 módulos abarca módulos que actúan sobre el último token. Quitar 8 módulos que actúan sobre tokens anteriores no superó a los sorteos aleatorios.
 - Todo esto vale para el archivo GGUF `Q8_0`. `Q8_0` nombra la variante: de sus 882 tensores, 424 son Q8_0, 324 F32, 133 BF16 y 1 IQ4_NL.
+- Los hallazgos 8 a 13 vienen de muestras pequeñas, casi siempre con el razonamiento apagado, y sus tablas de resultados aún no están en este repositorio. Busqué y no encontré estos seis resultados publicados en otro lugar; eso no prueba que nadie los tenga.
 
 **Aún abierto:** para qué sirve cada uno de los 4 streams, por qué `ple_key` es tan crítica y el camino completo de un dato desde la pregunta hasta la respuesta. El cálculo está reconstruido y comprobado en los caminos indicados arriba. El significado de cada parte no.
 
