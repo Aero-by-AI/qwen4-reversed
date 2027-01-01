@@ -59,6 +59,36 @@ U težinama izlaznog vokabulara svaka se znamenka od 1 do 9 poravnava s vlastito
 
 **Provjera:** usporedio sam svih 2,048 dimenzija s nasumičnom kontrolom. Njih 774 ističe se za određene tokene. To je očitano iz težina; koristi li model te dimenzije za pisanje znamenki nije testirano.
 
+### 8. Broj koji je model izračunao, ali ga nikad nije napisao, služi za sljedeći račun
+Uzmi rezultat iz stanja u sloju 36, zamijeni ga najsličnijim od 27 poznatih vektora brojeva, vrati ga u sloj 14 i model ga koristi u sljedećem koraku.
+
+**Provjera:** dva koraka zaredom bez ičega napisanog između, na 36 novih zadataka: 25 točnih, 13 bez zamjene, 0 kad se drugi korak preskoči. Svaki sam korak postavio ja; model ih ne povezuje sam. Premještanje kasnog stanja u raniji sloj već je poznato kao [back-patching](https://arxiv.org/abs/2406.12775).
+
+### 9. Rezultat malog zbroja pišu experti slojeva 31 do 33
+Događa se na jednom tokenu: prijelomu retka odmah nakon `assistant`. Oduzimanje i brojanje mjeseci koriste isto mjesto.
+
+**Provjera:** na tom sam tokenu 68 puta između dva zbroja zamijenio ono što pišu experti slojeva 32 i 33. Vjerojatnost je prešla na rezultat drugog zbroja u 79% slučajeva, prema 7% s nasumičnim smjerom, a model je taj drugi rezultat napisao u 37%. Zamjena rekurentne memorije istih slojeva dala je 10%. Kasniji test s manjim brojevima pokazao je da sloj 31 već obavlja dio posla.
+
+### 10. Samo s rekurentnim stanjem ranijeg pokretanja novi se tekst vraća na istu temu
+Novi tekst počinje od početnog tokena sa stanjem Gated DeltaNeta i konvolucije iz ranijeg pokretanja: bez teksta, bez attention cachea i bez n-gram tablice.
+
+**Provjera:** tri slijepa čitatelja, a to su bili jezični modeli, spojila su 15 novih tekstova s pokretanjima iz kojih potječu. Pogodili su 12; slučaj daje 5. Najduži prepisani odlomak imao je 9 riječi. Stanje i sputava: 7 od 15 zapelo je u petlji ili popisu, prema 3 od 16 bez njega. Samo jedan krug.
+
+### 11. Headovi koji odmah zaboravljaju imaju blizanca koji pamti
+U rekurentnom sloju headovi h i h+16 dijele isti query i isti key. 25 od 960 headova po tokenu zadržava manje od 1%, a u 24 od tih parova blizanac zadržava više od 97%.
+
+**Provjera:** blizanci nasumično izvučeni u istom sloju daju prosječno 12.8 i najviše 20, u 4,000 izvlačenja. To je stalni dio slabljenja, očitan iz težina. Uklanjanje parova na zadnjem tokenu 24 teksta nije pogoršalo odgovore, pa se ne zna čemu služe.
+
+### 12. Riječ napisana binarno pretvara se u svoje značenje između slojeva 12 i 14
+Engleske sam riječi pisao samo u bitovima. Na zadnjem bitu stanje je najbliže portugalskom prijevodu riječi.
+
+**Provjera:** to se događa za 10% od 48 riječi u sloju 12, 23% u sloju 13 i 50% u sloju 14. S ispremiješanim slovima to je 15% u sloju 14; slučaj daje 2%. Ovo očitava stanje i ne pokazuje da ga model koristi.
+
+### 13. Tekst koji čuje memoriju drugoga prestaje ga ponavljati
+Dva se popisa pišu usporedno. Na početku svake riječi headovi jednoga čitaju i rekurentnu memoriju drugoga.
+
+**Provjera:** 24 nova popisa. Stavke koje je drugi popis već rekao: 15 od 136 bez slušanja, 3 od 132 sa slušanjem, 15 od 134 s izmiješanim headovima i sličnim pomakom. Prvi je krug za jednu pogrešno složenu riječ promašio granicu koju sam zadao; ovo je ponavljanje nakon dva popravka. Testirani su samo popisi, a oba često kažu istu stavku u istom trenutku.
+
 ## Pravila iza uzročnih tvrdnji
 
 1. **Usporedi sa slučajem.** Dijelovi koje sam ja odabrao moraju nadmašiti nasumično odabrane.
@@ -72,6 +102,7 @@ U težinama izlaznog vokabulara svaka se znamenka od 1 do 9 poravnava s vlastito
 - Onih 85.5% izmjereno je dok model čita točan tekst. Pri slobodnom pisanju tih 16 headova samo za sebe dobilo je 15 od 36; svi headovi osim tih 16 dobili su 34 od 36; svi headovi zajedno dobili su 36 od 36.
 - Test s 8 modula pokriva module koji djeluju na zadnjem tokenu. Uklanjanje 8 modula koji djeluju na ranijim tokenima nije nadmašilo nasumična izvlačenja.
 - Sve ovo vrijedi za GGUF datoteku `Q8_0`. `Q8_0` je naziv varijante: od njezina 882 tenzora 424 su Q8_0, 324 F32, 133 BF16 i 1 IQ4_NL.
+- Nalazi 8 do 13 dolaze iz malih uzoraka, uglavnom s isključenim razmišljanjem, a njihove tablice s rezultatima još nisu u ovom repozitoriju. Tražio sam i nisam našao ovih šest rezultata objavljenih drugdje; to ne dokazuje da ih nitko nema.
 
 **Još otvoreno:** čemu služi svaki od 4 streama, zašto je `ple_key` toliko kritičan i koji je puni put neke činjenice od pitanja do odgovora. Izračun je rekonstruiran i provjeren na gore navedenim putovima. Značenje svakog dijela nije.
 
