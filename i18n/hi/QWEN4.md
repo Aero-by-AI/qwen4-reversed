@@ -2,6 +2,8 @@
 
 # Qwen4-35B-A3B (`qwen4exp`, Q8_0): architecture और माप
 
+*अन्वेषणात्मक प्रयोग से बना: तकनीकी शब्दों के साथ उपमाएँ और गढ़े हुए नाम मिलेंगे। [विधि के बारे में](README.md#about-the-method)*
+
 882 tensors, 48,992,961,024 bytes। layer, head, expert और stream के indices 0 से शुरू होते हैं।
 
 ## Architecture

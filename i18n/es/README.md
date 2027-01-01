@@ -14,6 +14,14 @@
 
 **[Qwen4 en vista explosionada](https://aero-by-ai.github.io/qwen4-reversed/i18n/es/)**: Vista explosionada de Qwen4-35B-A3B: la torre de 40 capas, una capa desmontada, la ficha de cada módulo con sus ecuaciones y tensores, las cifras por capa y 223 hallazgos: medidos, validados, fallidos y aún abiertos.
 
+<a id="about-the-method"></a>
+
+## Sobre el método: experimentación exploratoria
+
+Los estudios y las pruebas de este repositorio se hacen por *experimentación exploratoria*: parten de un concepto inicial, no de la teoría ya hecha, y siguen lo que muestran los experimentos. No se puede llegar a un lugar completamente nuevo con un manual que ya dice cómo es el camino y cómo funciona.
+
+Por eso encontrarás nombres fantasiosos y analogías en medio de partes científicas, a veces para cosas que ya tienen un nombre técnico. Aquí, por ejemplo, la *memoria en curso* es el estado que decae en las capas Gated DeltaNet. El nombre muestra cómo se exploró la idea. Lo que sostiene cada resultado son las mediciones, los controles y los límites escritos junto a él.
+
 ## Qué encontré y cómo lo comprobé
 
 ### 1. El forward pass está reconstruido, bit a bit donde se comparó

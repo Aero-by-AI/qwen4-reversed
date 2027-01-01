@@ -2,6 +2,8 @@
 
 # Qwen4-35B-A3B (`qwen4exp`, Q8_0): arhitektura i mjerenja
 
+*Nastalo istraživačkim eksperimentiranjem: uz stručne nazive očekujte analogije i izmišljene nazive. [O metodi](README.md#about-the-method)*
+
 882 tenzora, 48,992,961,024 bajtova. Indeksi slojeva, headova, experta i streamova počinju od 0.
 
 ## Arhitektura

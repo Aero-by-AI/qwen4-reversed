@@ -2,6 +2,8 @@
 
 # Qwen4-35B-A3B (`qwen4exp`, Q8_0): architettura e misure
 
+*Fatto per sperimentazione esplorativa: troverai analogie e nomi inventati accanto ai termini tecnici. [Sul metodo](README.md#about-the-method)*
+
 882 tensori, 48,992,961,024 byte. Gli indici di layer, head, expert e stream partono da 0.
 
 ## Architettura

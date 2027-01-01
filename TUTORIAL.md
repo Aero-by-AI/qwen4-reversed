@@ -1,5 +1,7 @@
 # What is an expert listening for?
 
+*Made by exploratory experimentation: expect analogies and invented names next to the technical terms. [About the method](README.md#about-the-method)*
+
 Expert 107 in layer 30 of Qwen4-35B-A3B has a key. Read against the model's own vocabulary, that key says:
 
 `pregnancy  baby  pregnant  birth`

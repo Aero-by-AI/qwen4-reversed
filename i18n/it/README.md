@@ -14,6 +14,14 @@
 
 **[Vista esplosa di Qwen4](https://aero-by-ai.github.io/qwen4-reversed/i18n/it/)**: Vista esplosa di Qwen4-35B-A3B: la torre dei 40 layer, un layer smontato, la scheda di ogni modulo con equazioni e tensori, i numeri per layer e 223 risultati: misurati, validati, falliti e ancora aperti.
 
+<a id="about-the-method"></a>
+
+## Sul metodo: sperimentazione esplorativa
+
+Gli studi e le prove di questo repository sono fatti per *sperimentazione esplorativa*: partono da un concetto iniziale, non dalla teoria già pronta, e seguono ciò che gli esperimenti mostrano. Non si può arrivare in un posto completamente nuovo con un manuale che dice già com'è la strada e come funziona.
+
+Per questo troverai nomi fantasiosi e analogie in mezzo a parti scientifiche, a volte per cose che hanno già un nome tecnico. Qui, per esempio, la *memoria di lavoro* è lo stato che decade nei layer Gated DeltaNet. Il nome mostra come è stata esplorata l'idea. A sostenere ogni risultato sono le misure, i controlli e i limiti scritti accanto.
+
 ## Cosa ho trovato e come l'ho verificato
 
 ### 1. Il forward pass è ricostruito, bit per bit dove è stato confrontato

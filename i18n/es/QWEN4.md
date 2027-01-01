@@ -2,6 +2,8 @@
 
 # Qwen4-35B-A3B (`qwen4exp`, Q8_0): arquitectura y mediciones
 
+*Hecho por experimentación exploratoria: encontrarás analogías y nombres inventados junto a los términos técnicos. [Sobre el método](README.md#about-the-method)*
+
 882 tensores, 48,992,961,024 bytes. Los índices de capa, head, expert y stream empiezan en 0.
 
 ## Arquitectura

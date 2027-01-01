@@ -14,6 +14,14 @@
 
 **[Qwen4 Explosionsansicht](https://aero-by-ai.github.io/qwen4-reversed/i18n/de/)**: Explosionsansicht von Qwen4-35B-A3B: der Turm aus 40 Layern, ein zerlegter Layer, die Karte jedes Moduls mit Gleichungen und Tensoren, die Zahlen pro Layer und 223 Befunde: gemessen, validiert, gescheitert und noch offen.
 
+<a id="about-the-method"></a>
+
+## Zur Methode: exploratives Experimentieren
+
+Die Studien und Tests in diesem Repository entstehen durch *exploratives Experimentieren*: Sie gehen von einem ersten Konzept aus, nicht von fertiger Theorie, und folgen dem, was die Experimente zeigen. Man kann keinen völlig neuen Ort erreichen, wenn man ein Handbuch hat, das schon sagt, wie der Weg aussieht und wie er funktioniert.
+
+Deshalb findest du mitten in wissenschaftlichen Teilen fantasievolle Namen und Analogien, manchmal für Dinge, die bereits einen Fachbegriff haben. Hier zum Beispiel: Das *laufende Gedächtnis* ist der abklingende Zustand der Gated-DeltaNet-Schichten. Der Name zeigt, wie die Idee erkundet wurde. Was jedes Ergebnis trägt, sind die Messungen, Kontrollen und Grenzen, die daneben stehen.
+
 ## Was ich gefunden habe und wie ich es geprüft habe
 
 ### 1. Der Forward Pass ist nachgebaut, Bit für Bit, wo verglichen

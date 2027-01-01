@@ -2,6 +2,8 @@
 
 # Qwen4-35B-A3B (`qwen4exp`, Q8_0)：架构与测量
 
+*以探索性实验完成：技术术语旁会出现类比和自创的名称。[关于方法](README.md#about-the-method)*
+
 882 个张量，48,992,961,024 字节。层、head、expert 和 stream 的索引从 0 开始。
 
 ## 架构

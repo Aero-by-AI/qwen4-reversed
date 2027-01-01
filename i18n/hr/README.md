@@ -14,6 +14,14 @@
 
 **[Qwen4: rastavljeni prikaz](https://aero-by-ai.github.io/qwen4-reversed/i18n/hr/)**: Rastavljeni prikaz modela Qwen4-35B-A3B: toranj od 40 slojeva, jedan rastavljen sloj, kartica svakog modula s jednadžbama i tenzorima, brojevi po sloju i 223 nalaza: izmjerenih, potvrđenih, neuspjelih i još otvorenih.
 
+<a id="about-the-method"></a>
+
+## O metodi: istraživačko eksperimentiranje
+
+Studije i testovi u ovom repozitoriju rade se *istraživačkim eksperimentiranjem*: polaze od početnog koncepta, a ne od gotove teorije, i slijede ono što eksperimenti pokažu. Ne može se stići na potpuno novo mjesto s priručnikom koji već govori kakav je put i kako funkcionira.
+
+Zato ćete usred znanstvenih dijelova naći maštovite nazive i analogije, ponekad za stvari koje već imaju stručni naziv. Ovdje, na primjer, *tekuća memorija* je stanje koje slabi u slojevima Gated DeltaNet. Naziv pokazuje kako se ideja istraživala. Svaki rezultat počiva na mjerenjima, kontrolama i ograničenjima zapisanima uz njega.
+
 ## Što sam pronašao i kako sam to provjerio
 
 ### 1. Forward pass je rekonstruiran, bit po bit gdje je uspoređen

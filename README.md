@@ -14,6 +14,14 @@
 
 **[Qwen4 exploded view](https://aero-by-ai.github.io/qwen4-reversed/)**: Exploded view of Qwen4-35B-A3B: the tower of 40 layers, one layer taken apart, the card of each module with its equations and tensors, the numbers per layer and 223 findings: measured, validated, failed and still open.
 
+<a id="about-the-method"></a>
+
+## About the method: exploratory experimentation
+
+The studies and tests in this repository are done by *exploratory experimentation*: they start from an initial concept, not from ready-made theory, and follow what the experiments show. You cannot reach a completely new place with a manual that already tells you what the road is like and how it works.
+
+So you will find fanciful names and analogies inside scientific parts, sometimes for things that already have a technical name. Here, for example, the *running memory* is the decaying state of the Gated DeltaNet layers. The name shows how the idea was explored. What supports each result is the measurements, controls and limits written next to it.
+
 ## What I found, and how I checked it
 
 ### 1. The forward pass is rebuilt, bit for bit where compared

@@ -2,6 +2,8 @@
 
 # Qwen4-35B-A3B (`qwen4exp`, Q8_0): Architektur und Messungen
 
+*Durch exploratives Experimentieren entstanden: Neben den Fachbegriffen stehen Analogien und erfundene Namen. [Zur Methode](README.md#about-the-method)*
+
 882 Tensoren, 48,992,961,024 Bytes. Die Indizes für Layer, Head, Expert und Stream beginnen bei 0.
 
 ## Architektur
