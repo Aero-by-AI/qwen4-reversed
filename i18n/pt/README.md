@@ -59,6 +59,36 @@ Nos pesos do vocabulário de saída, cada dígito de 1 a 9 se alinha a uma dimen
 
 **Prova:** comparei as 2.048 dimensões com um controle aleatório. 774 se destacam para tokens específicos. Isso é lido nos pesos; não foi testado se o modelo usa essas dimensões para escrever dígitos.
 
+### 8. Um número que o modelo calculou e não escreveu serve para a conta seguinte
+Tire o resultado do estado na camada 36, troque pelo mais parecido entre 27 vetores de números conhecidos, devolva na camada 14, e o modelo usa esse número no passo seguinte.
+
+**Prova:** dois passos seguidos sem escrever nada no meio, em 36 contas novas: 25 certas, 13 sem a troca, 0 pulando o segundo passo. Eu montei cada passo; o modelo não os encadeia sozinho. Levar um estado de camada tarde para uma camada anterior já é conhecido como [back-patching](https://arxiv.org/abs/2406.12775).
+
+### 9. O resultado de uma soma pequena é escrito pelos experts das camadas 31 a 33
+Acontece em um token só: a quebra de linha logo depois de `assistant`. Subtração e contagem de meses usam o mesmo lugar.
+
+**Prova:** nesse token, troquei o que os experts das camadas 32 e 33 escrevem entre duas somas, 68 vezes. A chance passou para o resultado da outra soma em 79% dos casos, contra 7% com uma direção sorteada, e o modelo escreveu esse outro resultado em 37%. Trocar a memória recorrente das mesmas camadas deu 10%. Um teste posterior, com números menores, mostrou que a camada 31 já faz parte do trabalho.
+
+### 10. Só com o estado recorrente de uma rodada anterior, um texto novo volta ao mesmo assunto
+O texto novo começa no token de partida com o estado do Gated DeltaNet e da convolução de uma rodada anterior: sem texto, sem cache da atenção e sem a consulta de n-gram.
+
+**Prova:** três leitores cegos, que eram modelos de linguagem, ligaram 15 textos novos às rodadas de onde vieram. Acertaram 12; o acaso é 5. O maior trecho copiado teve 9 palavras. O estado também prende: 7 de 15 travaram em círculo ou em lista, contra 3 de 16 sem ele. Uma rodada só.
+
+### 11. Heads que esquecem na hora têm um gêmeo que lembra
+Em uma camada recorrente, os heads h e h+16 usam a mesma query e a mesma key. 25 dos 960 heads guardam menos de 1% a cada token, e em 24 desses pares o gêmeo guarda mais de 97%.
+
+**Prova:** gêmeos sorteados na mesma camada dão 12,8 em média e 20 no máximo, em 4.000 sorteios. Isto é a parte fixa do decaimento, lida nos pesos. Tirar os pares no último token de 24 textos não piorou as respostas, então não se sabe para que servem.
+
+### 12. Uma palavra escrita em binário vira o sentido dela entre as camadas 12 e 14
+Escrevi palavras em inglês só em bits. No último bit, o estado fica mais perto da tradução da palavra em português.
+
+**Prova:** isso acontece em 10% de 48 palavras na camada 12, 23% na 13 e 50% na 14. Com as letras fora de ordem, são 15% na camada 14; o acaso é 2%. Isto lê o estado e não mostra que o modelo o usa.
+
+### 13. Um texto que ouve a memória de outro para de repeti-lo
+Duas listas são escritas lado a lado. No começo de cada palavra, os heads de uma leem também a memória recorrente da outra.
+
+**Prova:** 24 listas novas. Itens que a outra lista já tinha dito: 15 de 136 sem ouvir, 3 de 132 ouvindo, 15 de 134 com os heads embaralhados e um empurrão parecido. A primeira rodada perdeu, por uma palavra malformada, o limite que eu tinha fixado; esta é a repetição depois de dois consertos. Só listas foram testadas, e muitas vezes as duas dizem o mesmo item ao mesmo tempo.
+
 ## As regras por trás das afirmações de causa
 
 1. **Comparar com o acaso.** A peça que eu escolhi tem de ganhar da sorteada.
@@ -72,6 +102,7 @@ Nos pesos do vocabulário de saída, cada dígito de 1 a 9 se alinha a uma dimen
 - Os 85,5% são medidos com o modelo lendo o texto correto. Escrevendo livremente, só esses 16 heads acertaram 15 de 36; todos menos esses 16, 34 de 36; com todos, 36 de 36.
 - O teste dos 8 módulos cobre módulos que agem no último token. Tirar 8 módulos que agem em tokens anteriores não ganhou dos sorteios.
 - Tudo vale para o arquivo GGUF em `Q8_0`. `Q8_0` é o nome da variante: dos 882 tensores, 424 são Q8_0, 324 F32, 133 BF16 e 1 IQ4_NL.
+- Os achados 8 a 13 vêm de amostras pequenas, quase sempre com o raciocínio desligado, e as tabelas de resultado deles ainda não estão neste repositório. Procurei e não encontrei esses seis resultados publicados em outro lugar; isso não prova que ninguém os tenha.
 
 **Ainda em aberto:** para que serve cada um dos 4 streams, por que `ple_key` é tão crítico e o caminho completo de um fato da pergunta até a resposta. A conta está refeita e conferida nos caminhos listados acima. O significado de cada peça não está.
 
